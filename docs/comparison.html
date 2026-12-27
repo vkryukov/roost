@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roost next to Ash and Ecto</title>
+<meta name="description" content="Roost, Ash and plain Ecto side by side on the same tasks, and a guide to moving an application from Ash to Roost." />
+<style>
+  :root {
+    --bg: #fbfaf8; --surface: #ffffff; --surface-2: #f3f1ec; --border: #dedad2; --text: #1f1d1a;
+    --muted: #6b665e; --accent: #b4490f; --accent-soft: #fbe9dc; --blue: #1d5fa8; --blue-soft: #e6eff9;
+    --purple: #6d3fb0; --green: #1f7a3d; --green-soft: #e4f3e8; --yellow: #8a6100; --yellow-soft: #fbf1d3;
+    --red: #b3261e; --red-soft: #fbe6e4; --code-bg: #f6f4ef; --code-text: #2a2722;
+    --c-comment: #8a857c; --c-string: #1f7a3d; --c-keyword: #b3261e; --c-atom: #1d5fa8; --c-module: #8a4b00;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] {
+      color-scheme: dark;
+      --bg: #12110f; --surface: #1a1917; --surface-2: #23211e; --border: #34312c; --text: #ebe7df;
+      --muted: #a09a8f; --accent: #f08a4b; --accent-soft: #3a2415; --blue: #7ab3ee; --blue-soft: #16273a;
+      --purple: #b99cf0; --green: #6cc788; --green-soft: #16301f; --yellow: #e3b74a; --yellow-soft: #33290f;
+      --red: #f0857d; --red-soft: #3a1917; --code-bg: #0e0d0c; --code-text: #ddd8ce;
+      --c-comment: #7f7a70; --c-string: #8fd3a3; --c-keyword: #f0857d; --c-atom: #7ab3ee; --c-module: #e8b06a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      color-scheme: dark;
+      --bg: #12110f; --surface: #1a1917; --surface-2: #23211e; --border: #34312c; --text: #ebe7df;
+      --muted: #a09a8f; --accent: #f08a4b; --accent-soft: #3a2415; --blue: #7ab3ee; --blue-soft: #16273a;
+      --purple: #b99cf0; --green: #6cc788; --green-soft: #16301f; --yellow: #e3b74a; --yellow-soft: #33290f;
+      --red: #f0857d; --red-soft: #3a1917; --code-bg: #0e0d0c; --code-text: #ddd8ce;
+      --c-comment: #7f7a70; --c-string: #8fd3a3; --c-keyword: #f0857d; --c-atom: #7ab3ee; --c-module: #e8b06a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { overflow-x: clip; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; font-size: 16px; }
+  header.top { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); }
+  header.top > div { max-width: 1160px; margin: 0 auto; padding: 9px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
+  .brand { font-weight: 700; color: var(--accent); text-decoration: none; }
+  .brand span { color: var(--muted); font-weight: 400; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.86rem; }
+  .links a { color: var(--muted); text-decoration: none; }
+  .links a:hover { color: var(--text); }
+  .switch { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px; }
+  .switch button { appearance: none; border: 0; background: transparent; color: var(--muted); font: 600 0.82rem var(--sans); padding: 5px 13px; border-radius: 999px; cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .switch button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  main { max-width: 1160px; margin: 0 auto; padding: 30px 24px 96px; }
+  h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 14px; }
+  h2 { font-size: 1.55rem; letter-spacing: -0.01em; margin: 56px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); scroll-margin-top: 64px; }
+  h3 { font-size: 1.12rem; margin: 32px 0 8px; scroll-margin-top: 64px; }
+  p { margin: 0 0 14px; max-width: 80ch; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; max-width: 80ch; }
+  li { margin-bottom: 6px; }
+  code { font-family: var(--mono); font-size: 0.86em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  pre { margin: 0; padding: 14px 16px; background: var(--code-bg); color: var(--code-text); overflow-x: auto; font-family: var(--mono); font-size: 0.79rem; line-height: 1.55; border-radius: 8px; border: 1px solid var(--border); }
+  pre.sql { white-space: pre-wrap; word-break: break-word; }
+  .lead { font-size: 1.14rem; color: var(--muted); max-width: 78ch; }
+  .cmp { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); margin: 16px 0 26px; overflow: hidden; }
+  .cmp-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 0.88rem; font-weight: 700; }
+  .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; }
+  .pane { min-width: 0; display: flex; flex-direction: column; }
+  .pane + .pane { border-left: 1px solid var(--border); }
+  @media (max-width: 900px) { .cmp-grid { grid-template-columns: 1fr; } .pane + .pane { border-left: 0; border-top: 1px solid var(--border); } }
+  .pane .tag { display: flex; justify-content: space-between; gap: 10px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 7px 14px; border-bottom: 1px solid var(--border); }
+  .pane .tag span:last-child { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .pane-roost .tag { color: var(--accent); }
+  .pane-ash .tag { color: var(--purple); }
+  .pane-ecto .tag { color: var(--blue); }
+  .pane pre { border: 0; border-radius: 0; flex: 1; }
+  .verdict { font-size: 0.68rem; font-weight: 700; text-transform: none; letter-spacing: 0; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .v-same { background: var(--surface-2); color: var(--muted); }
+  .v-mech { background: var(--blue-soft); color: var(--blue); }
+  .v-diff { background: var(--yellow-soft); color: var(--yellow); }
+  .v-none { background: var(--red-soft); color: var(--red); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 0.86rem; color: var(--muted); margin: 14px 0 4px; }
+  pre .hl { display: inline-block; min-width: 100%; background: var(--yellow-soft); box-shadow: -16px 0 0 var(--yellow-soft), -19px 0 0 var(--yellow); }
+  .pane .say { padding: 14px 16px; font-size: 0.9rem; color: var(--muted); flex: 1; background: var(--code-bg); }
+  .pane .say strong { color: var(--text); }
+  .cmp-note { padding: 10px 14px; border-top: 1px solid var(--border); font-size: 0.88rem; color: var(--muted); }
+  .cmp-note strong { color: var(--text); }
+  body:not([data-compare]) .switch { display: none; }
+  body:not([data-compare]) .cmp-grid { grid-template-columns: minmax(0, 1fr); }
+  body[data-compare="ash"] .pane-ecto, body[data-compare="ash"] .note-ecto { display: none; }
+  body[data-compare="ecto"] .pane-ash, body[data-compare="ecto"] .note-ash { display: none; }
+  .wrap { overflow-x: auto; margin: 14px 0 22px; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: var(--surface); }
+  th, td { padding: 9px 13px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 700; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .tok-comment { color: var(--c-comment); font-style: italic; }
+  .tok-string { color: var(--c-string); }
+  .tok-keyword { color: var(--c-keyword); }
+  .tok-atom { color: var(--c-atom); }
+  .tok-module { color: var(--c-module); }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.86rem; }
+  /* Phones: one compact header row of section links that scrolls sideways. */
+  @media (max-width: 600px) {
+    header.top > div { padding: 8px 16px; gap: 6px 12px; }
+    .brand span { display: none; }
+    header.top nav.links { order: 3; flex: 1 0 100%; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    header.top nav.links::-webkit-scrollbar { display: none; }
+    header.top nav.links a { flex: none; padding: 4px 0; }
+    .switch button { padding: 8px 12px; }
+    main { padding: 22px 16px 72px; }
+  }
+  body[data-compare] .port .pane-ash { display:flex; }
+  .pane .tag span:only-child { font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:inherit; }
+  .small { font-size:.86rem; color:var(--muted); margin-top:12px; }
+  pre + pre, pre + p, .wrap + p { margin-top:14px; }
+  main > pre { margin-bottom:16px; }
+  details.group { border-top:1px solid var(--border); padding:4px 0; }
+  details.group > summary { cursor:pointer; font-weight:700; font-size:1.05rem; padding:12px 0; }
+  main [id] { scroll-margin-top:80px }
+  @media(max-width:1000px){ main [id] { scroll-margin-top:130px } }
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <a class="brand" href="#top">Roost</a>
+  <nav class="links" aria-label="Sections">
+    <a href="tutorial.html">Tutorial</a>
+    <a href="#differences">Main differences</a>
+    <a href="#side-by-side">Side by side</a>
+    <a href="#from-ash">Moving from Ash</a>
+  </nav>
+</div></header>
+
+<main id="top">
+  <h1>Roost next to Ash and Ecto</h1>
+  <p>Roost takes its ideas from Ash and keeps Ecto underneath. This page puts the three next to each other, for people who know Ash or want to see the Ecto that Roost saves them. To learn Roost, read <a href="tutorial.html">the tutorial</a> first.</p>
+  <p>The boxes use the tutorial’s help desk. Some excerpts leave out unrelated options. The Ash code targets version 3.42.1. It was written by hand and never compiled, so read it as a sketch. The badges are a judgement about how close the two sides are.</p>
+  <div class="switch" role="group" aria-label="Compare Roost with">
+    <button type="button" data-mode="ash" aria-pressed="true">Roost and Ash</button>
+    <button type="button" data-mode="ecto" aria-pressed="false">Roost and Ecto</button>
+  </div>
+  <div class="legend"><span class="verdict v-same">same meaning</span><span class="verdict v-mech">same result, different mechanism</span><span class="verdict v-diff">behaves differently</span><span class="verdict v-none">no counterpart</span></div>
+  <h2 id="differences">The main differences</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Dimension</th><th>Roost</th><th>Ash 3.42.1</th><th>Plain Ecto</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Core pieces</strong></td><td>An Ecto schema with rules, a domain of named operations and separate API and tool modules</td><td><code>Ash.Resource</code> (schema, actions, policies, extensions) and <code>Ash.Domain</code></td><td><code>Ecto.Schema</code>, <code>Ecto.Changeset</code>, <code>Ecto.Query</code>, hand-written contexts</td></tr>
+      <tr><td><strong>Records</strong></td><td>Your Ecto schema structs, usable with the Repo directly</td><td>Generated Ecto schema structs carrying Ash metadata fields</td><td>Ecto schema structs</td></tr>
+      <tr><td><strong>Queries</strong></td><td><code>Ecto.Query</code>: a query already limited to what the caller may read composes with <code>from</code>, with derived fields as columns; a binding-free pipeline for the common case</td><td><code>Ash.Query</code>, translated by a data layer</td><td><code>Ecto.Query</code></td></tr>
+      <tr><td><strong>Input and forms</strong></td><td>One <code>Ecto.Changeset</code> for <code>accept:</code> fields and <code>args:</code> together. Phoenix can use it directly.</td><td><code>Ash.Changeset</code> and <code>Ash.ActionInput</code>; forms through <code>AshPhoenix.Form</code></td><td><code>Ecto.Changeset</code></td></tr>
+      <tr><td><strong>Derived values</strong></td><td><code>derive</code>: one idea for calculations and aggregates; loaded into virtual fields</td><td>Calculations and aggregates, loaded on request</td><td>Virtual fields and query helpers written per use</td></tr>
+      <tr><td><strong>Writes</strong></td><td>A guarded update or delete for one row or many. A scoped read can load the result before commit.</td><td>Single and bulk APIs; an update that cannot be atomic falls back or is rejected, depending on <code>require_atomic?</code></td><td><code>Repo.update/2</code> for one, <code>Repo.update_all/3</code> for sets, guards by hand</td></tr>
+      <tr><td><strong>Multi-table work</strong></td><td><code>defoperation</code> for a function body, or <code>Support.transact</code> with a function or <code>Ecto.Multi</code></td><td><code>Ash.transact/3</code>, <code>manage_relationship</code>, or Reactor</td><td><code>Repo.transact/2</code> or <code>Ecto.Multi</code></td></tr>
+      <tr><td><strong>Authorization</strong></td><td>Order-independent <code>permit</code> and <code>forbid</code>, which become part of the query</td><td>Every applicable policy must pass; ordered checks and <code>bypass</code>; a SAT solver</td><td>By hand, usually once as a query scope and again as a predicate</td></tr>
+      <tr><td><strong>Permission checks</strong></td><td>Load <code>can</code> or ask <code>can?</code></td><td><code>Ash.can?</code> per record and action; <code>Ash.can_do_all/3</code> takes several and evaluates them one by one</td><td>A hand-written predicate</td></tr>
+      <tr><td><strong>Related data</strong></td><td>Preloads and aggregates pass through the related schema's read rule automatically</td><td>Related reads are authorized through the related resource's read action</td><td>Whatever each query remembers to do</td></tr>
+      <tr><td><strong>Extensibility</strong></td><td><code>Roost.Manifest.operation!/2</code> for one operation or <code>Roost.manifest/1</code> for the whole domain</td><td>Spark DSL with compile-time transformers and verifiers</td><td>Modules and functions</td></tr>
+      <tr><td><strong>Events and jobs</strong></td><td>Events and <code>Repo.after_commit/1</code> share one queue with <code>use Roost.Transaction</code>. Insert durable jobs in the transaction.</td><td><code>Ash.Notifier</code> and PubSub, deferred to commit; AshOban, or <code>Oban.insert</code> on the same Repo with AshPostgres</td><td>PubSub after commit and <code>Oban.insert</code>, by hand</td></tr>
+      <tr><td><strong>Backends</strong></td><td>PostgreSQL and SQLite</td><td>Pluggable data layers: Postgres, SQLite, ETS, Mnesia and others</td><td>Postgres, MySQL, SQLite, MSSQL</td></tr>
+      <tr><td><strong>Runtime dependencies</strong></td><td><code>ecto_sql</code></td><td>spark, ecto, ets, decimal, jason, telemetry, reactor, splode, stream_data, crux, and a data layer package</td><td><code>ecto_sql</code></td></tr>
+    </tbody>
+  </table></div>
+<h2 id="side-by-side">Side by side</h2>
+<p>Open a group to see its tasks.</p>
+<details class="group"><summary>Schemas and derived fields</summary>
+<div class="cmp"><div class="cmp-head"><span>Declare a tenant-scoped table with UUID v7 keys</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">defmodule Helpdesk.Support.Ticket do
+  use Roost.Schema, tenant: :tenant_id
+
+  schema "tickets" do
+    # fields
+  end
+end</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">defmodule Helpdesk.Support.Ticket do
+  use Ash.Resource,
+    domain: Helpdesk.Support,
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer]
+
+  postgres do
+    table "tickets"
+    repo Helpdesk.Repo
+  end
+
+  multitenancy do
+    strategy :attribute
+    attribute :tenant_id
+  end
+
+  attributes do
+    uuid_v7_primary_key :id
+    # attributes
+  end
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">defmodule Helpdesk.Support.Ticket do
+  use Ecto.Schema
+
+  @primary_key {:id, Ecto.UUID, autogenerate: [version: 7]}
+  @foreign_key_type Ecto.UUID
+  schema "tickets" do
+    field :tenant_id, Ecto.UUID
+    # fields
+  end
+end
+
+# Tenant isolation: a where clause in every query, by hand.</pre>
+</div></div><div class="cmp-note note-ash"><strong>Same thing, less ceremony.</strong> The key type, the foreign key type, UTC timestamps and the tenant column are defaults of <code>use Roost.Schema</code>, set once per application (<code>config :roost, id: :uuid_v7</code>) and overridable per schema.</div><div class="cmp-note note-ecto">Roost sets the two attribute lines for you from one application-wide default. The module is still an ordinary Ecto schema.</div></div>
+<div class="cmp"><div class="cmp-head"><span>A required field with a length limit</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">field :subject, :string, required: true, min_length: 3</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">attribute :subject, :string,
+  allow_nil?: false,
+  constraints: [min_length: 3],
+  public?: true</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">field :subject, :string
+
+# and, in a changeset function:
+|&gt; validate_required([:subject])
+|&gt; validate_length(:subject, min: 3)</pre>
+</div></div><div class="cmp-note note-ash"><strong>Same idea as Ash:</strong> the constraint sits on the field, so every operation that accepts the field validates it and no changeset function is needed.</div><div class="cmp-note note-ecto"><strong>Sugar over Ecto:</strong> Roost's <code>field</code> takes the constraint options, hands the rest to Ecto's <code>field</code>, and builds the <code>validate_*</code> calls for you.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Count related rows, with a filter</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">derive :open_tickets, :integer, count(tickets, status == :open)</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">aggregates do
+  count :open_tickets, :tickets do
+    filter expr(status == :open)
+  end
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>Not declarable.</strong> A virtual field, plus a grouped subquery written into each query that needs the number, with the ticket visibility rule applied to it by hand.</div></div></div><div class="cmp-note note-ash"><strong>One construct</strong> for what Ash splits into aggregates and calculations.</div></div>
+<div class="cmp"><div class="cmp-head"><span>A value computed from the row</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">derive :overdue?, :boolean,
+  status == :open and inserted_at &lt; ago(sla_hours, :hour)</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">calculations do
+  calculate :is_overdue?, :boolean,
+    expr(status == :open and inserted_at &lt; ago(sla_hours, :hour))
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">field :is_overdue?, :boolean, virtual: true
+
+# and a helper per use; the fragment is PostgreSQL only:
+def with_overdue(q) do
+  select_merge(q, [t], %{
+    is_overdue?: t.status == :open and
+      fragment("? &lt; NOW() - (? * INTERVAL '1 hour')", t.inserted_at, t.sla_hours)
+  })
+end</pre>
+</div></div><div class="cmp-note note-ash"><strong>The same expression.</strong></div></div>
+<div class="cmp"><div class="cmp-head"><span>A value computed through a relationship</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">derive :assignee_label, :string,
+  coalesce(representative.name, "Unassigned") &lt;&gt; " [" &lt;&gt; priority &lt;&gt; "]"</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">calculate :assignee_label, :string,
+  expr(
+    coalesce(representative.name, "Unassigned") &lt;&gt;
+      " [" &lt;&gt; type(priority, :string) &lt;&gt; "]"
+  )</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>Not declarable.</strong> A join and a <code>select_merge</code> in each query that needs it.</div></div></div></div>
+<div class="cmp"><div class="cmp-head"><span>A value computed in Elixir, not in SQL</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex"># In the schema. Loaded like any derived field; it cannot be
+# used in a filter or a sort, and the compiler says so.
+derive :hours_to_breach, :integer,
+  from: [:sla_hours, :inserted_at],
+  with: &amp;Helpdesk.Support.Sla.hours_to_breach/2
+
+defmodule Helpdesk.Support.Sla do
+  def hours_to_breach(ticket, scope),
+    do: ticket.sla_hours - DateTime.diff(scope.now, ticket.inserted_at, :hour)
+end</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex"># On the resource:
+calculate :hours_to_breach, :integer, Helpdesk.Support.Calculations.HoursToBreach
+
+defmodule Helpdesk.Support.Calculations.HoursToBreach do
+  use Ash.Resource.Calculation
+
+  @impl true
+  def load(_query, _opts, _context), do: [:sla_hours, :inserted_at]
+
+  @impl true
+  def calculate(tickets, _opts, _context) do
+    now = DateTime.utc_now()
+    Enum.map(tickets, &amp;(&amp;1.sla_hours - DateTime.diff(now, &amp;1.inserted_at, :hour)))
+  end
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">field :hours_to_breach, :integer, virtual: true
+
+# and after every query that needs it:
+Enum.map(tickets, fn t -&gt;
+  %{t | hours_to_breach: t.sla_hours - DateTime.diff(DateTime.utc_now(), t.inserted_at, :hour)}
+end)</pre>
+</div></div><div class="cmp-note note-ash"><strong>The same idea:</strong> name what must be loaded, then compute. A function instead of a behaviour.</div></div>
+<div class="cmp"><div class="cmp-head"><span>A derived value that takes an argument</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">derive :overloaded?, :boolean, open_tickets &gt;= arg.max_open,
+  args: [max_open: [type: :integer, default: 10]]
+
+Support.list_representatives(scope,
+  where: expr(overloaded?(max_open: 5)),
+  load: [overloaded?: [max_open: 5]]
+)</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">calculate :overloaded?, :boolean, expr(open_tickets &gt;= ^arg(:max_open)) do
+  argument :max_open, :integer, default: 10
+end
+
+Representative
+|&gt; Ash.Query.filter(overloaded?(max_open: 5))
+|&gt; Ash.Query.load(overloaded?: %{max_open: 5})
+|&gt; Ash.read!(scope: scope)</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>A query helper that takes the number</strong> and repeats the count subquery.</div></div></div></div>
+</details>
+<details class="group" open><summary>Rules</summary>
+<div class="cmp"><div class="cmp-head"><span>Admins may do everything</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">permit :all, actor.role == :admin</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-diff">behaves differently</span></div>
+<pre class="ex">policies do
+  bypass actor_attribute_equals(:role, :admin) do #≠
+    authorize_if always()
+  end
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">def scope_tickets(query, %{role: :admin}, tenant),
+  do: where(query, [t], t.tenant_id == ^tenant)
+
+def can_close?(%{role: :admin}, ticket, tenant),
+  do: ticket.tenant_id == tenant</pre>
+</div></div><div class="cmp-note note-ash"><strong>Not the same mechanism.</strong> An Ash <code>bypass</code> works because it comes first; a Roost permit works wherever it is written.</div><div class="cmp-note note-ecto"><strong>Written twice in Ecto:</strong> once as a query scope, once as a predicate, kept in step by hand.</div></div>
+<p>These examples spell out the representative role. Helpdesk checks the team for reads and shares a <code>mine?</code> predicate between closing and escalation.</p>
+<div class="cmp"><div class="cmp-head"><span>Reps read their team's tickets</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">permit :read,
+  actor.role == :rep and representative.team == actor.team</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">policy action_type(:read) do
+  authorize_if expr(
+    ^actor(:role) == :rep and representative.team == ^actor(:team)
+  )
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">def scope_tickets(query, %{role: :rep} = actor, tenant) do
+  query
+  |&gt; where([t], t.tenant_id == ^tenant)
+  |&gt; join(:inner, [t], r in assoc(t, :representative), as: :rep)
+  |&gt; where([rep: r], r.team == ^actor.team)
+end</pre>
+</div></div><div class="cmp-note note-ash"><strong>Same expression;</strong> <code>actor.team</code> for <code>^actor(:team)</code>.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Reps close tickets assigned to them</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">permit :close_ticket,
+  actor.role == :rep and representative_id == actor.id</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">policy action(:close) do
+  authorize_if expr(
+    ^actor(:role) == :rep and representative_id == ^actor(:id)
+  )
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">def can_close?(%{role: :rep} = actor, ticket, tenant),
+  do: ticket.tenant_id == tenant and ticket.representative_id == actor.id
+
+# and the same test again in the WHERE clause of the update</pre>
+</div></div><div class="cmp-note note-ash"><strong>Porting warning:</strong> Ash requires <em>every</em> applicable policy to pass; Roost permits are alternatives. Two Ash policies that both apply become one <code>permit</code> with both conditions, or a permit and a <code>forbid</code>.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Hide a field from everyone but admins</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">hide :internal_notes, unless: actor.role == :admin</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">field_policies do
+  field_policy :internal_notes do
+    authorize_if actor_attribute_equals(:role, :admin)
+  end
+
+  field_policy :* do
+    authorize_if always()
+  end
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>By hand,</strong> in every place a ticket is selected, filtered or sorted.</div></div></div></div>
+<div class="cmp"><div class="cmp-head"><span>Soft delete</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">field :deleted_at, :utc_datetime
+forbid :all, not is_nil(deleted_at)
+
+# in the domain:
+delete :remove_ticket, Ticket, set: [deleted_at: now()]</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">use Ash.Resource, extensions: [AshArchival.Resource]
+
+# The extension adds the attribute, a base filter and
+# rewrites destroy actions at compile time.</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">field :deleted_at, :utc_datetime
+
+# and `where: is_nil(t.deleted_at)` in every query, by hand</pre>
+</div></div><div class="cmp-note note-ash"><strong>A rule and an operation,</strong> not an extension that rewrites the resource.</div></div>
+</details>
+<details class="group"><summary>Reading</summary>
+<div class="cmp"><div class="cmp-head"><span>Declare the reads</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">defmodule Helpdesk.Support do
+  use Roost.Domain, repo: Helpdesk.Repo
+
+  read :list_tickets, Ticket
+  read :get_ticket, Ticket, by: :id
+end</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">defmodule Helpdesk.Support do
+  use Ash.Domain
+
+  resources do
+    resource Helpdesk.Support.Ticket do
+      define :list_tickets, action: :read
+      define :get_ticket, action: :read, get_by: [:id]
+    end
+  end
+end
+
+# and on the resource:
+actions do
+  defaults [:read]
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">defmodule Helpdesk.Support do
+  def list_tickets(scope), do: Helpdesk.Repo.all(scoped(scope))
+
+  def get_ticket(scope, id) do
+    case Helpdesk.Repo.get(scoped(scope), id) do
+      nil -&gt; {:error, :not_found}
+      ticket -&gt; {:ok, ticket}
+    end
+  end
+
+  defp scoped(scope),
+    do: Policy.scope_tickets(Ticket, scope.actor, scope.tenant)
+end</pre>
+</div></div></div>
+<div class="cmp"><div class="cmp-head"><span>Use the same search in a form and a report</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex" data-from="lib/helpdesk/support.ex">read :search_tickets, Ticket,
+  args: [text: [type: :string, required: true, max_length: 80, description: "Part of the subject."]],
+  where: contains(lower(subject), lower(arg.text)),
+  order_by: [:subject],
+  description: "Finds tickets by subject."</pre>
+<pre class="ex" data-from="lib/helpdesk/reports.ex">def matches_by_status(scope, params) do
+  with {:ok, query} &lt;- Support.search_tickets(scope, params, only: :query) do
+    totals = from(t in query, group_by: t.status, select: {t.status, count(t.id)})
+    {:ok, Map.new(Repo.all(totals))}
+  end
+end</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div><div class="say">Declare the argument and filter on a read action. Use the action for the form. For a grouped report, model the counts as aggregates or continue with a data-layer query.</div></div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div><div class="say">Cast the search text in a schemaless changeset. Apply the filter to the scoped ticket query and pass it to the same <code>group_by</code>.</div></div></div><div class="cmp-note"><strong>Try an empty search.</strong> The form and the report both get a changeset with a missing text error. On success, <code>only: :query</code> gives the report a scoped Ecto query. The database counts the matches. <a href="tutorial.html#search">Try it in Helpdesk</a>.</div></div>
+<div class="cmp"><div class="cmp-head"><span>List with a filter, a sort and related data</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">Support.list_tickets(scope,
+  where: expr(priority == :high and overdue?),
+  order_by: [desc: :inserted_at],
+  load: [:assignee_label, representative: [:open_tickets]],
+  limit: 50
+)</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">require Ash.Query
+
+query =
+  Helpdesk.Support.Ticket
+  |&gt; Ash.Query.filter(priority == :high and is_overdue?)
+  |&gt; Ash.Query.sort(inserted_at: :desc)
+  |&gt; Ash.Query.limit(50)
+
+Support.list_tickets!(
+  query: query,
+  load: [:assignee_label, representative: [:open_tickets]],
+  scope: scope
+)</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">open_counts =
+  from t in Policy.scope_tickets(Ticket, scope.actor, scope.tenant),
+    where: t.status == :open,
+    group_by: t.representative_id,
+    select: %{representative_id: t.representative_id, n: count()}
+
+reps =
+  from r in Policy.scope_reps(Representative, scope),
+    left_join: c in subquery(open_counts), on: c.representative_id == r.id,
+    select_merge: %{open_tickets: coalesce(c.n, 0)}
+
+Ticket
+|&gt; Policy.scope_tickets(scope.actor, scope.tenant)
+|&gt; where([t], t.priority == :high and t.status == :open)
+|&gt; where([t], fragment("? &lt; NOW() - (? * INTERVAL '1 hour')", t.inserted_at, t.sla_hours))
+|&gt; order_by([t], desc: t.inserted_at)
+|&gt; limit(50)
+|&gt; preload(representative: ^reps)
+|&gt; Helpdesk.Repo.all()
+# + assignee_label, + hiding internal_notes</pre>
+</div></div><div class="cmp-note note-ecto"><strong>This is roughly the query Roost builds</strong> from the options on the left.</div></div>
+<div class="cmp"><div class="cmp-head"><span>The same list, as a pipeline</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">require Roost.Query, as: Q
+
+# Ecto's names, no bindings, no expr(...).
+# No scope yet, so this is a reusable value.
+urgent_and_late =
+  Ticket
+  |&gt; Q.where(priority == :high and overdue?)
+  |&gt; Q.order_by(desc: :inserted_at)
+  |&gt; Q.load([:assignee_label, representative: [:open_tickets]])
+  |&gt; Q.limit(50)
+
+# It becomes authorized when a domain runs it.
+Support.list_tickets(scope, urgent_and_late)</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">require Ash.Query
+
+urgent_and_late =
+  Helpdesk.Support.Ticket
+  |&gt; Ash.Query.filter(priority == :high and is_overdue?)
+  |&gt; Ash.Query.sort(inserted_at: :desc)
+  |&gt; Ash.Query.load([:assignee_label, representative: [:open_tickets]])
+  |&gt; Ash.Query.limit(50)
+
+Support.list_tickets!(query: urgent_and_late, scope: scope)</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div><div class="say"><strong>Ecto has the pipeline,</strong> with bindings and without derived fields, relationship paths or the scope: see the query in the previous box.</div></div></div><div class="cmp-note note-ash"><strong>The same shape as <code>Ash.Query</code>,</strong> with Ecto's verb names.</div><div class="cmp-note note-ecto"><strong>Use both in one module.</strong> Keep <code>where</code> and <code>order_by</code> for Ecto. The <code>Q.</code> prefix picks the Roost versions.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Use derived fields from ordinary Ecto</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">import Ecto.Query
+
+# Ask the scoped query to carry derived fields.
+# To Ecto they are then ordinary columns.
+from t in Roost.query(scope, Ticket, load: [:overdue?, :assignee_label]),
+  where: t.overdue? and t.sla_hours &gt; 1,
+  order_by: [desc: t.assignee_label],
+  select: {t.subject, t.assignee_label}
+
+from r in Roost.query(scope, Representative, load: [:open_tickets]),
+  where: r.open_tickets &gt;= 2,
+  select: {r.name, r.open_tickets}</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>You stay in <code>Ash.Query</code>.</strong> Calculations and aggregates can be filtered and sorted there, but not from an Ecto query: converting with <code>Ash.Query.data_layer_query/2</code> gives you the table, not the calculations as columns.</div></div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex"># Repeat each definition inside the query that uses it:
+from t in Policy.scope_tickets(Ticket, scope.actor, scope.tenant),
+  left_join: r in assoc(t, :representative),
+  where: t.status == :open and
+           fragment("? &lt; NOW() - (? * INTERVAL '1 hour')", t.inserted_at, t.sla_hours),
+  where: t.sla_hours &gt; 1,
+  order_by: [desc: fragment("coalesce(?, 'Unassigned') || ' [' || ? || ']'", r.name, t.priority)],
+  select: {t.subject, fragment("coalesce(?, 'Unassigned') || ' [' || ? || ']'", r.name, t.priority)}</pre>
+</div></div><div class="cmp-note note-ash"><strong>Ecto's query language becomes the way to write anything beyond a simple list.</strong> Nothing you add brings back a row the rules left out, hidden columns stay <code>nil</code>, and the aggregate still counts only rows the actor may read.</div><div class="cmp-note note-ecto"><strong>Your Ecto, their definitions.</strong> Nothing you add brings back a row the rules left out, hidden columns stay <code>nil</code>, and the aggregate counts only rows the actor may read.</div></div>
+<div class="cmp"><div class="cmp-head"><span>A grouped report the options cannot express</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">from t in Roost.query(scope, Ticket),
+  join: r in subquery(Roost.query(scope, Representative)),
+  on: r.id == t.representative_id,
+  group_by: r.team,
+  order_by: r.team,
+  select: %{team: r.team, tickets: count(t.id),
+            average_sla_hours: type(avg(t.sla_hours), :decimal)}</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>Not an Ash query.</strong> <code>Ash.Query</code> has no <code>group_by</code>. The report is modelled as aggregates on a Team resource, written as a generic action, or reached by converting with <code>Ash.Query.data_layer_query/2</code> and continuing in Ecto.</div></div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">from t in Policy.scope_tickets(Ticket, scope.actor, scope.tenant),
+  join: r in subquery(Policy.scope_reps(Representative, scope)),
+  on: r.id == t.representative_id,
+  group_by: r.team,
+  order_by: r.team,
+  select: %{team: r.team, tickets: count(t.id),
+            average_sla_hours: type(avg(t.sla_hours), :decimal)}</pre>
+</div></div><div class="cmp-note note-ecto"><strong>The same Ecto,</strong> starting from a query Roost has already limited to what the caller may read. A named read with arguments gives <code>{:ok, query}</code> or <code>{:error, changeset}</code> with <code>only: :query</code>.</div></div>
+</details>
+<details class="group"><summary>Writing</summary>
+<div class="cmp"><div class="cmp-head"><span>Declare a create that accepts two fields</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex" data-from="lib/helpdesk/support.ex">@card [:overdue?, :assignee_label]
+read :ticket_card, Ticket, by: :id, load: @card
+create :open_ticket, Ticket, accept: [:subject, :priority], load: @card, description: "Opens a ticket."</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex"># on the resource:
+create :open do
+  accept [:subject, :priority]
+end
+
+# on the domain:
+define :open_ticket, action: :open</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">def changeset(ticket, params) do
+  ticket
+  |&gt; cast(params, [:subject, :priority])
+  |&gt; validate_required([:subject])
+  |&gt; validate_length(:subject, min: 3)
+end
+
+def open_ticket(scope, params) do
+  %Ticket{tenant_id: scope.tenant}
+  |&gt; Ticket.changeset(params)
+  |&gt; Helpdesk.Repo.insert()
+  # + the create rule, by hand, in a transaction
+end</pre>
+</div></div><div class="cmp-note">All three accept the same two fields. The Roost example also loads the overdue flag and assignee label so the new ticket is ready to display.</div><div class="cmp-note note-ash"><strong>No changeset to write.</strong> Roost builds one from <code>accept:</code> and the field constraints, as Ash does. It is an <code>Ecto.Changeset</code>, which is what forms and error handling expect.</div><div class="cmp-note note-ecto"><strong>The changeset function becomes optional.</strong> Pass <code>changeset: &amp;Ticket.changeset/2</code> to keep one you already have, or <code>validate: &amp;fun/1</code> to add a check the field options cannot express.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Create, and handle invalid input</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">{:ok, ticket} = Support.open_ticket(scope, %{subject: "Printer on fire"})
+
+{:error, %Ecto.Changeset{}} = Support.open_ticket(scope, %{subject: "x"})</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-diff">behaves differently</span></div>
+<pre class="ex">{:ok, ticket} = Support.open_ticket(%{subject: "Printer on fire"}, scope: scope)
+
+{:error, %Ash.Error.Invalid{}} = Support.open_ticket(%{subject: "x"}, scope: scope) #≠</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">{:ok, ticket} = Support.open_ticket(scope, %{subject: "Printer on fire"})
+
+{:error, %Ecto.Changeset{}} = Support.open_ticket(scope, %{subject: "x"})</pre>
+</div></div></div>
+<div class="cmp"><div class="cmp-head"><span>Tell an import from a retry</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex" data-from="lib/helpdesk/support.ex">create :import_ticket, Ticket,
+  accept: [:subject, :priority],
+  args: [source_id: [type: :uuid, required: true]],
+  set: [id: arg.source_id],
+  conflict: [:id],
+  returns: :outcome</pre>
+<pre class="ex">params = %{source_id: Ecto.UUID.generate(), subject: "Door jammed"}
+{:ok, {:written, ticket}} = Support.import_ticket(admin, params)
+{:ok, {:kept, ^ticket}} = Support.import_ticket(admin, params)</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div><div class="say">Use an upsert on the source identity. Decide which fields may change and how the action tells its callers that the original ticket was kept.</div></div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div><div class="say">Use a unique constraint and <code>on_conflict: :nothing</code>. Check how many rows were inserted and look up a kept row under the caller’s scope.</div></div></div><div class="cmp-note"><strong>The second call keeps the existing ticket.</strong> Only the first sends a write event. A replacement also counts as <code>:written</code>. Offer this distinction only to callers allowed to know the row exists.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Declare a state change that checks the state</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">update :close_ticket, Ticket,
+  where: status == :open,
+  set: [status: :closed, closed_at: now(), version: version + 1]</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex"># on the resource:
+update :close do
+  require_atomic? true
+  change filter(expr(status == :open))
+  change set_attribute(:status, :closed)
+  change atomic_update(:closed_at, expr(now()))
+  change atomic_update(:version, expr(version + 1))
+end
+
+# on the domain:
+define :close_ticket, action: :close</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">def close_tickets(ids, scope) do
+  from(t in Ticket,
+    where: t.id in ^ids,
+    where: t.tenant_id == ^scope.tenant and is_nil(t.deleted_at),
+    where: t.status == :open,
+    where: ^policy_where(scope), #≠
+    select: t
+  )
+  |&gt; Helpdesk.Repo.update_all(
+    set: [status: :closed, closed_at: DateTime.utc_now(:second)],
+    inc: [version: 1]
+  )
+end</pre>
+</div></div><div class="cmp-note note-ecto"><strong>Roost sends this SQL.</strong> The tenant, the soft-delete rule and the policy cannot be forgotten.</div></div>
+<div class="cmp"><div class="cmp-head"><span>The same state change, as a transition</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">transition :close_ticket, Ticket, :status,
+  from: :open,
+  to: :closed,
+  set: [closed_at: now(), version: version + 1],
+  target: :any
+
+# Sugar for where: status == :open, set: [status: :closed, ...].
+# target: :any also takes a list or a filter; without it, one ticket.
+# The legal moves are data, in Roost.manifest(Support).</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">use Ash.Resource, extensions: [AshStateMachine]
+
+state_machine do
+  initial_states [:open]
+  default_initial_state :open
+
+  transitions do
+    transition :close, from: :open, to: :closed
+  end
+end
+
+update :close do
+  change transition_state(:closed)
+  change atomic_update(:closed_at, expr(now()))
+  change atomic_update(:version, expr(version + 1))
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>By hand:</strong> the <code>where</code> and the <code>set</code> of the previous box, and a list of legal moves kept somewhere else.</div></div></div><div class="cmp-note note-ash"><strong>Built in, and one line per move.</strong> AshStateMachine declares the machine in one place and the action in another; here the operation is the transition.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Close a list of ids, all or nothing</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">{:error, :not_found} = Support.close_ticket(scope, [mine, not_mine])</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-diff">behaves differently</span></div>
+<pre class="ex"># The bulk form reports per-record results and does not roll back
+# on a missing or denied id, so the count is checked by hand:
+Ash.transact(Ticket, fn -&gt;
+  ids = Enum.uniq([mine, not_mine])
+
+  %Ash.BulkResult{records: records} =
+    Ticket
+    |&gt; Ash.Query.filter(id in ^ids)
+    |&gt; Support.close_ticket!(scope: scope, bulk_options: [return_records?: true])
+
+  if length(records) == length(ids), do: {:ok, records}, else: {:error, :not_found} #≠
+end)</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">Helpdesk.Repo.transaction(fn -&gt;
+  ids = Enum.uniq([mine, not_mine])
+  {count, rows} = Support.close_tickets(ids, scope)
+  if count == length(ids), do: rows, else: Helpdesk.Repo.rollback(:not_found)
+end)</pre>
+</div></div></div>
+<div class="cmp"><div class="cmp-head"><span>Close everything that matches a filter</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">{:ok, 14} =
+  Support.close_ticket(scope, where: expr(priority == :low and overdue?))</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-diff">behaves differently</span></div>
+<pre class="ex">%Ash.BulkResult{} = #≠
+  Ticket
+  |&gt; Ash.Query.filter(priority == :low and is_overdue?)
+  |&gt; Support.close_ticket!(scope: scope)</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>A second function,</strong> with the same guards written again around a different <code>where</code>.</div></div></div></div>
+</details>
+<details class="group"><summary>Custom operations</summary>
+<div class="cmp"><div class="cmp-head"><span>The reusable piece: "one step up in priority"</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">defmodule Helpdesk.Support.Priority do
+  import Roost.Expr
+
+  # An expression is data. This function is the whole "change".
+  def one_step_up do
+    expr(
+      cond do
+        priority == :low -&gt; :normal
+        priority == :normal -&gt; :high
+        true -&gt; :urgent
+      end
+    )
+  end
+end
+
+# Any operation can use it:
+update :bump_ticket, Ticket,
+  ability: :raise_priority,
+  where: priority != :urgent,
+  set: [priority: Priority.one_step_up()]</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">defmodule Helpdesk.Support.Changes.OneStepUp do
+  use Ash.Resource.Change
+
+  # Used when the action runs record by record.
+  @impl true
+  def change(changeset, _opts, _context) do
+    next =
+      case Ash.Changeset.get_data(changeset, :priority) do
+        :low -&gt; :normal
+        :normal -&gt; :high
+        _ -&gt; :urgent
+      end
+
+    Ash.Changeset.force_change_attribute(changeset, :priority, next)
+  end
+
+  # Used when the action runs atomically. The same rule, a second time.
+  @impl true
+  def atomic(_changeset, _opts, _context) do #≠
+    {:atomic,
+     %{
+       priority:
+         expr(
+           cond do
+             priority == :low -&gt; :normal
+             priority == :normal -&gt; :high
+             true -&gt; :urgent
+           end
+         )
+     }}
+  end
+end
+
+# Any update action can use it:
+update :bump do
+  validate attribute_does_not_equal(:priority, :urgent)
+  change Helpdesk.Support.Changes.OneStepUp
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex"># The rule lives in SQL inside each query that needs it:
+def bump(query) do
+  update(query,
+    set: [
+      priority:
+        fragment(
+          "CASE priority WHEN 'low' THEN 'normal' WHEN 'normal' THEN 'high' ELSE 'urgent' END"
+        )
+    ]
+  )
+end</pre>
+</div></div><div class="cmp-note note-ash"><strong>Same reuse, written once.</strong> The Ash module carries two implementations because Ash has two execution paths; Roost has one.</div><div class="cmp-note note-ecto"><strong>The same statement,</strong> with the rule as an expression that also works in filters and derived fields, on both databases.</div></div>
+<div class="cmp"><div class="cmp-head"><span>The full operation: argument, guard, change, audit entry</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex" data-from="lib/helpdesk/support.ex">defoperation escalate_ticket(scope, tickets, args),
+  on: Ticket,
+  ability: :raise_priority,
+  allow: true,
+  description: "Raises a ticket's priority one step and records why.",
+  where: priority != :urgent,
+  args: [reason: [type: :string, required: true, min_length: 10]],
+  returns: Ticket,
+  load: @card do
+  with {:ok, ticket} &lt;-
+         Roost.update(tickets, set: [priority: Priority.one_step_up(), escalated_at: expr(now())]),
+       {:ok, _entry} &lt;-
+         Repo.insert(%AuditEntry{
+           tenant_id: ticket.tenant_id,
+           ticket_id: ticket.id,
+           actor_id: scope.actor.id,
+           event: "escalated: " &lt;&gt; args.reason
+         }) do
+    {:ok, ticket}
+  end
+end</pre>
+<pre class="ex">{:ok, ticket} = Support.escalate_ticket(scope, ticket, %{reason: "Customer is blocked"})
+false = Support.can?(admin, :escalate_ticket, urgent_ticket)</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex"># On the resource:
+update :escalate do
+  require_atomic? false #≠
+  argument :reason, :string, allow_nil?: false, constraints: [min_length: 10]
+  validate attribute_does_not_equal(:priority, :urgent)
+  change Helpdesk.Support.Changes.OneStepUp
+  change set_attribute(:escalated_at, &amp;DateTime.utc_now/0)
+  change Helpdesk.Support.Changes.RecordEscalation
+end
+
+defmodule Helpdesk.Support.Changes.RecordEscalation do
+  use Ash.Resource.Change
+
+  @impl true
+  def change(changeset, _opts, context) do
+    Ash.Changeset.after_action(changeset, fn changeset, ticket -&gt; #≠
+      reason = Ash.Changeset.get_argument(changeset, :reason)
+
+      Helpdesk.Support.AuditEntry
+      |&gt; Ash.Changeset.for_create(
+        :create,
+        %{ticket_id: ticket.id, actor_id: context.actor.id, event: "escalated: " &lt;&gt; reason},
+        actor: context.actor,
+        tenant: changeset.tenant
+      )
+      |&gt; Ash.create()
+      |&gt; case do
+        {:ok, _entry} -&gt; {:ok, ticket}
+        {:error, error} -&gt; {:error, error}
+      end
+    end)
+  end
+end
+
+# On the domain:
+define :escalate_ticket, action: :escalate, args: [:reason]
+
+# Called:
+{:ok, ticket} = Support.escalate_ticket(ticket, "Customer is blocked", scope: scope)</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">def escalate_ticket(scope, %Ticket{} = ticket, %{reason: reason}) when byte_size(reason) &gt;= 10 do
+  Helpdesk.Repo.transaction(fn -&gt;
+    query =
+      from t in Ticket,
+        where: t.id == ^ticket.id and t.tenant_id == ^scope.tenant,
+        where: is_nil(t.deleted_at) and t.priority != :urgent,
+        where: ^policy_where(scope), #≠
+        select: t
+
+    with {1, [ticket]} &lt;-
+           query |&gt; bump() |&gt; Helpdesk.Repo.update_all(set: [escalated_at: DateTime.utc_now(:second)]),
+         {:ok, _entry} &lt;-
+           Helpdesk.Repo.insert(%AuditEntry{
+             tenant_id: ticket.tenant_id,
+             ticket_id: ticket.id,
+             actor_id: scope.actor.id,
+             event: "escalated: " &lt;&gt; reason
+           }) do
+      ticket
+    else
+      {0, _} -&gt; Helpdesk.Repo.rollback(:not_found)
+      {:error, reason} -&gt; Helpdesk.Repo.rollback(reason)
+    end
+  end)
+end</pre>
+</div></div><div class="cmp-note"><strong>Return the updated ticket card.</strong> Roost checks the body’s result and refreshes <code>@card</code> before commit. The event and the caller get the same assignee label. A failed load rolls back the escalation.</div><div class="cmp-note note-ash"><strong>Where the logic sits.</strong> In Ash the steps are a list of changes on the action and the audit entry is an after-action hook in its own module. In Roost they are one function read top to bottom, and "after the update" is the next line. The Ash action here gives up the atomic path to use the hook; the Roost update is still one statement that checks the rules.</div><div class="cmp-note note-ecto"><strong>The same function,</strong> minus the tenant, soft-delete and policy clauses and the one-row check, which Roost adds.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Assign under a capacity limit, with an audit row and a job, all or nothing</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">defoperation assign_ticket(scope, tickets, args),
+  on: Ticket,
+  allow: true,
+  args: [representative_id: :uuid, expected_version: :integer] do
+  with {:ok, rep} &lt;- hold_representative(scope, args.representative_id),
+       :ok &lt;- below_capacity(rep),
+       {:ok, ticket} &lt;-
+         Roost.update(tickets,
+           where: expr(status == :open and is_nil(representative_id) and version == ^args.expected_version),
+           set: [representative_id: rep.id, version: expr(version + 1)]
+         ),
+       {:ok, _} &lt;- Repo.insert(%AuditEntry{tenant_id: ticket.tenant_id, ticket_id: ticket.id, actor_id: scope.actor.id, event: "assigned"}),
+       {:ok, _} &lt;- Oban.insert(NotifyAssignee.new(%{ticket_id: ticket.id, tenant_id: ticket.tenant_id})) do
+    {:ok, ticket}
+  end
+end
+
+# The update hold_representative and below_capacity/1 are in chapter 5 of the tutorial.</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex"># Omitted: the :assign update action and expect_one/1.
+def assign_ticket(ticket_id, rep_id, expected_version, scope) do
+  Ash.transact(Ticket, fn -&gt;
+    with {:ok, %Representative{} = rep} &lt;-
+           Representative
+           |&gt; Ash.Query.filter(id == ^rep_id and active? == true)
+           |&gt; Ash.Query.lock(:for_update)
+           |&gt; Ash.read_one(scope: scope),
+         {:ok, open_count} &lt;-
+           Ticket
+           |&gt; Ash.Query.filter(representative_id == ^rep.id and status == :open)
+           |&gt; Ash.count(authorize?: false, tenant: scope.tenant),
+         :ok &lt;- if(open_count &lt; 10, do: :ok, else: {:error, :representative_overloaded}),
+         {:ok, ticket} &lt;-
+           Ticket
+           |&gt; Ash.Query.filter(
+             id == ^ticket_id and status == :open and
+               is_nil(representative_id) and version == ^expected_version
+           )
+           |&gt; Ash.bulk_update(:assign, %{representative_id: rep.id},
+             scope: scope, return_records?: true
+           )
+           |&gt; expect_one(),
+         {:ok, _audit} &lt;-
+           Ash.create(AuditEntry, %{ticket_id: ticket.id, actor_id: scope.actor.id, event: "assigned"}, scope: scope),
+         {:ok, _job} &lt;-
+           Oban.insert(NotifyAssignee.new(%{ticket_id: ticket.id, tenant_id: ticket.tenant_id})) do
+      {:ok, ticket}
+    else
+      {:ok, nil} -&gt; {:error, :not_found}
+      {:error, reason} -&gt; {:error, reason}
+    end
+  end)
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex"># Omitted: fetch_active_rep_for_update/2, count_open_tickets/2, policy_where/1.
+def assign_ticket(%{ticket_id: tid, representative_id: rid, expected_version: ver}, scope) do
+  Helpdesk.Repo.transaction(fn -&gt;
+    with {:ok, rep} &lt;- fetch_active_rep_for_update(rid, scope),
+         open_count when open_count &lt; 10 &lt;- count_open_tickets(rep.id, scope.tenant),
+         {1, [ticket]} &lt;-
+           from(t in Ticket,
+             where: t.id == ^tid and t.tenant_id == ^scope.tenant and
+                    is_nil(t.deleted_at) and t.status == :open and
+                    is_nil(t.representative_id) and t.version == ^ver,
+             where: ^policy_where(scope), #≠
+             select: t
+           )
+           |&gt; Helpdesk.Repo.update_all(set: [representative_id: rep.id], inc: [version: 1]),
+         {:ok, _audit} &lt;-
+           Helpdesk.Repo.insert(%AuditEntry{tenant_id: ticket.tenant_id, ticket_id: ticket.id, actor_id: scope.actor.id, event: "assigned"}),
+         {:ok, _job} &lt;-
+           Oban.insert(NotifyAssignee.new(%{ticket_id: ticket.id, tenant_id: ticket.tenant_id})) do
+      ticket
+    else
+      count when is_integer(count) -&gt; Helpdesk.Repo.rollback(:representative_overloaded)
+      {0, _} -&gt; Helpdesk.Repo.rollback(:conflict_or_not_found)
+      {:error, reason} -&gt; Helpdesk.Repo.rollback(reason)
+    end
+  end)
+end</pre>
+</div></div><div class="cmp-note note-ash"><strong>Same shape as <code>Ash.transact/3</code>.</strong> What differs is inside: Ecto and Oban called directly, and the scoped and trusted reads told apart by which module you call. Ash can also write related rows with <code>manage_relationship</code>. Roost has nothing like it.</div><div class="cmp-note note-ecto"><strong>Deliberately the same shape.</strong> Roost contributes the target (tenant and rule already in it), the one-row contract, and the events.</div></div>
+</details>
+<details class="group"><summary>Permissions, forms, events and APIs</summary>
+<div class="cmp"><div class="cmp-head"><span>Should this row show a Close button?</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">tickets = Support.list_tickets(scope, load: [can: [:close_ticket]])
+
+# in the template: :if={ticket.can.close_ticket}</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">tickets = Support.list_tickets!(scope: scope)
+
+# per row, in the template or before it:
+Support.can_close_ticket?(scope, ticket) #≠</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex">tickets = Support.list_tickets(scope)
+
+# per row; a second copy of the rule, in Elixir:
+Policy.can_close?(scope.actor, ticket, scope.tenant) #≠</pre>
+</div></div><div class="cmp-note note-ash"><strong>One query instead of one check per row.</strong> Ash generates <code>can_close_ticket?</code> on the code interface; it runs per record.</div></div>
+<div class="cmp"><div class="cmp-head"><span>A New Ticket form</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex">form = to_form(Support.changeset(:open_ticket, scope))
+
+case Support.open_ticket(scope, params) do
+  {:ok, %Ticket{} = ticket} -&gt; {:noreply, stream_insert(socket, :tickets, ticket)}
+  {:error, %Ecto.Changeset{} = changeset} -&gt; {:noreply, assign(socket, form: to_form(changeset))}
+  {:error, :not_allowed} -&gt; {:noreply, put_flash(socket, :error, "You cannot open tickets.")}
+end</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex"># with the AshPhoenix extension on the domain:
+form = Support.form_to_open_ticket(scope: scope) |&gt; to_form()
+
+case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
+  {:ok, ticket} -&gt; {:noreply, stream_insert(socket, :tickets, ticket)}
+  {:error, form} -&gt; {:noreply, assign(socket, form: form)}
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-same">same meaning</span></div>
+<pre class="ex">form = to_form(Ticket.changeset(%Ticket{}, %{}))
+
+case Support.open_ticket(scope, params) do
+  {:ok, ticket} -&gt; {:noreply, stream_insert(socket, :tickets, ticket)}
+  {:error, changeset} -&gt; {:noreply, assign(socket, form: to_form(changeset))}
+end</pre>
+</div></div><div class="cmp-note note-ash"><strong>No form adapter.</strong> The changeset Roost builds is the type Phoenix already understands.</div><div class="cmp-note note-ecto"><strong>Identical,</strong> without the changeset function.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Tell subscribers a ticket was closed</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex" data-from="lib/helpdesk/broadcasts.ex"># use Roost.Domain, repo: Helpdesk.Repo, notify: [Helpdesk.Broadcasts]
+defmodule Helpdesk.Broadcasts do
+  # A topic is not a scope: send no ids and no fields,
+  # and let each subscriber re-read through its own scope.
+  def handle_event(%Roost.Event{operation: :close_ticket, tenant: tenant}) do
+    Phoenix.PubSub.broadcast(Helpdesk.PubSub, "tickets:#{tenant}", :tickets_changed)
+  end
+
+  def handle_event(_event), do: :ok
+end</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-diff">behaves differently</span></div>
+<pre class="ex"># on the resource:
+use Ash.Resource, notifiers: [Ash.Notifier.PubSub]
+
+pub_sub do
+  module HelpdeskWeb.Endpoint
+  prefix "tickets"
+  publish :close, ["closed", :id] #≠
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex"># in the caller, after the transaction commits:
+with {1, [ticket]} &lt;- Support.close_tickets([id], scope) do
+  Phoenix.PubSub.broadcast(Helpdesk.PubSub, "tickets:#{ticket.tenant_id}", :tickets_changed)
+end</pre>
+</div></div><div class="cmp-note"><strong>Who owns the commit?</strong> <code>Support.transact</code> accepts a function or an <code>Ecto.Multi</code>. Helpdesk also adds <code>use Roost.Transaction</code> to its Repo. A call inside <code>Repo.transact</code> queues events and <code>Repo.after_commit/1</code> callbacks until the outer commit. A rollback drops both. Insert a job in the transaction for work that must survive a crash.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Serve operations over an API</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex" data-from="lib/helpdesk_web/api.ex">defmodule HelpdeskWeb.Api do
+  use Roost.JsonApi, domain: Helpdesk.Support, scope: fn conn -&gt; conn.assigns.current_scope end
+
+  index :list_tickets,
+    fields: [:id, :subject, :status, :priority, :overdue?],
+    filter: [:status, :priority, :overdue?],
+    sort: [:priority, :subject],
+    max_page_size: 100
+
+  index :search_tickets, route: "/search", fields: [:id, :subject, :status], filter: [:status]
+  patch :close_ticket, route: "/:id/close", fields: [:id, :status, :closed_at]
+  post :open_ticket, fields: [:id, :subject, :status, :priority, :assignee_label]
+  route :get, "/reports/teams", :team_report
+end</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div>
+<pre class="ex"># on the resource:
+use Ash.Resource, extensions: [AshJsonApi.Resource]
+
+json_api do
+  type "ticket"
+
+  routes do
+    base "/tickets"
+    index :read
+    patch :close, route: "/:id/close"
+  end
+end</pre>
+</div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-none">no counterpart</span></div><div class="say"><strong>By hand:</strong> a controller per route, and the OpenAPI document, sparse fieldsets, pagination and input coercion maintained separately.</div></div></div><div class="cmp-note">When a route or tool exposes a derived field on a write, Roost checks the operation’s <code>load:</code> at compile time. The adapter uses the returned value without another read. The team report returns plain JSON (<code>application/json</code>).</div><div class="cmp-note note-ash"><strong>Outside the resource.</strong> Changing what an API serves does not touch <code>Ticket</code>. Outputs, filters and sorts are allowlists; nothing is served by default. The words, routes and formats are those of AshJsonApi, without relationships and <code>include</code>.</div></div>
+<div class="cmp"><div class="cmp-head"><span>Give a local assistant a ticket search</span></div><div class="cmp-grid"><div class="pane pane-roost"><div class="tag"><span>Roost</span></div>
+<pre class="ex" data-from="lib/helpdesk/finder.ex">defmodule Helpdesk.Finder do
+  use Roost.Mcp, domain: Helpdesk.Support
+
+  tool :search_tickets, fields: [:id, :subject, :status], max_page_size: 5
+end</pre>
+<pre class="ex">Helpdesk.Finder.tools(scope)
+Helpdesk.Finder.call_tool("search_tickets", %{"text" =&gt; "printer"}, scope)</pre>
+</div><div class="pane pane-ash"><div class="tag"><span>Ash 3.42.1</span><span class="verdict v-mech">same result, different mechanism</span></div><div class="say">Expose a selected action as a tool with Ash AI. Choose what callers may pass, which fields the tool can return and the actor for the call.</div></div><div class="pane pane-ecto"><div class="tag"><span>Plain Ecto</span><span class="verdict v-mech">same result, different mechanism</span></div><div class="say">Describe the function and its input schema for the model client. Validate the arguments, call the scoped context function, select three fields and limit the page.</div></div></div><div class="cmp-note"><strong>The host supplies the scope.</strong> The input schema and description come from the same named search as the form. This use of <code>roost_mcp</code> needs no HTTP server or Plug. The application chooses the model and handles approvals.</div></div>
+</details>
+<h2 id="from-ash">Moving from Ash</h2>
+<p><strong>Policies need the most care.</strong> In Ash every policy that applies must pass. In Roost one matching permit is enough. Two Ash policies that both apply become one permit with both conditions, or a permit and a <code>forbid</code>. Two permits would let in people Ash kept out.</p>
+<p>If the application calls its domains through code-interface functions, most call sites change only in where the scope goes:</p>
+<div class="port">
+<div class="cmp"><div class="cmp-head"><span>Fetch, create, update</span></div><div class="cmp-grid"><div class="pane pane-ash"><div class="tag"><span>Before: Ash</span></div>
+<pre class="ex">{:ok, ticket} = Support.get_ticket(id, scope: scope)
+{:ok, ticket} = Support.open_ticket(params, scope: scope)
+{:ok, ticket} = Support.close_ticket(ticket, scope: scope)</pre>
+</div><div class="pane pane-roost"><div class="tag"><span>After: Roost</span></div>
+<pre class="ex">{:ok, ticket} = Support.get_ticket(scope, id)
+{:ok, ticket} = Support.open_ticket(scope, params)
+{:ok, ticket} = Support.close_ticket(scope, ticket)</pre>
+</div></div><div class="cmp-note"><strong>The scope moves from the last option to the first argument.</strong> Check the error cases separately. A successful write can return <code>%Roost.NotVisible{}</code> if the caller can no longer read the row.</div></div>
+<div class="cmp"><div class="cmp-head"><span>List with a filter, sort and load</span></div><div class="cmp-grid"><div class="pane pane-ash"><div class="tag"><span>Before: Ash</span></div>
+<pre class="ex">Support.list_tickets!(
+  query: [filter: [status: :open], sort: [inserted_at: :desc]],
+  load: [:assignee_label, representative: [:open_tickets]],
+  scope: scope
+)</pre>
+</div><div class="pane pane-roost"><div class="tag"><span>After: Roost</span></div>
+<pre class="ex">Support.list_tickets(scope,
+  where: expr(status == :open),
+  order_by: [desc: :inserted_at],
+  load: [:assignee_label, representative: [:open_tickets]]
+)</pre>
+</div></div></div>
+<div class="cmp"><div class="cmp-head"><span>Load more onto records you already have</span></div><div class="cmp-grid"><div class="pane pane-ash"><div class="tag"><span>Before: Ash</span></div>
+<pre class="ex">tickets = Ash.load!(tickets, [:assignee_label], scope: scope)</pre>
+</div><div class="pane pane-roost"><div class="tag"><span>After: Roost</span></div>
+<pre class="ex">tickets = Support.load(scope, tickets, [:assignee_label])</pre>
+</div></div></div>
+<div class="cmp"><div class="cmp-head"><span>Handling an invalid create</span></div><div class="cmp-grid"><div class="pane pane-ash"><div class="tag"><span>Before: Ash</span></div>
+<pre class="ex">case Support.open_ticket(params, scope: scope) do
+  {:ok, ticket} -&gt; ticket
+  {:error, %Ash.Error.Invalid{errors: errors}} -&gt; errors #≠
+end</pre>
+</div><div class="pane pane-roost"><div class="tag"><span>After: Roost</span></div>
+<pre class="ex">case Support.open_ticket(scope, params) do
+  {:ok, ticket} -&gt; ticket
+  {:error, %Ecto.Changeset{errors: errors}} -&gt; errors #≠
+end</pre>
+</div></div><div class="cmp-note"><strong>This does change.</strong> Errors are an <code>Ecto.Changeset</code> or an atom, not an <code>Ash.Error</code> class. Code that matches on error structs has to be touched.</div></div>
+</div>
+<div class="wrap"><table>
+    <thead><tr><th>In an Ash application</th><th>Effort</th><th>What happens to it</th></tr></thead>
+    <tbody>
+      <tr><td>Calls to code-interface functions</td><td>Mechanical</td><td>The scope becomes the first argument; <code>query: [filter:, sort:]</code> becomes <code>where:</code> and <code>order_by:</code>. Function names stay.</td></tr>
+      <tr><td>Templates and code that read records</td><td>None</td><td>Same field access.</td></tr>
+      <tr><td>Resource files</td><td>A rewrite, largely line for line</td><td><code>attribute</code> becomes <code>field</code>; aggregates and calculations become <code>derive</code>; actions and <code>define</code> lines become operations on the domain. The boxes above show how.</td></tr>
+      <tr><td>Policies</td><td>Careful, not mechanical</td><td>Ash ANDs applicable policies and orders checks; Roost ORs permits. Port each against <a href="tutorial.html#cases">the cases in the tutorial</a>, and review every <code>!=</code> and <code>not</code> over nullable data.</td></tr>
+      <tr><td>Return and error shapes</td><td>Per call site that inspects them</td><td>A plain list read returns a list. With <code>args:</code> the same read returns <code>{:ok, rows}</code> or <code>{:error, changeset}</code>. Bulk writes return a tagged list or count.</td></tr>
+      <tr><td><code>Ash.Query</code> pipelines and <code>Ash.Changeset</code> code outside the domain</td><td>Rewrite</td><td>Move them behind domain functions first, while still on Ash. That step is what makes the rest small.</td></tr>
+      <tr><td>Forms</td><td>Rewrite, usually shorter</td><td><code>AshPhoenix.Form</code> becomes <code>to_form/1</code> on a changeset. Nested forms need their own plan: there is no <code>manage_relationship</code>.</td></tr>
+      <tr><td>Extensions: AshJsonApi, AshGraphql, AshOban triggers, AshStateMachine, AshPaperTrail</td><td>Depends</td><td>Each needs a Roost package or plain code in its place. JSON:API exists, as the package <code>roost_json_api</code>, and tools for agents as <code>roost_mcp</code>. State changes are a <code>transition</code>.</td></tr>
+      <tr><td>Resources on ETS, Mnesia or an API; in-memory expression evaluation</td><td>No path</td><td>Not supported.</td></tr>
+    </tbody>
+  </table></div>
+<p>The tables, migrations and Repo stay. An Ash resource and a Roost schema can read the same table while you move one at a time.</p>
+
+  <footer>Roost 0.4.0 · <a href="https://hexdocs.pm/roost/0.4.0/">Documentation</a> · <a href="https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/support.ex">Helpdesk source</a> · <a href="https://hex.pm/packages/roost">Hex</a></footer>
+</main>
+
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.switch button');
+  function setMode(mode) {
+    document.body.setAttribute('data-compare', mode);
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === mode ? 'true' : 'false'); });
+  }
+  setMode('ash');
+  buttons.forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); }); });
+
+  var KEYWORDS = ['predicate','defoperation','permit','forbid','hide','defmodule','def','defp','do','end','fn','use','alias','import','require','with','case','if','else','and','or','not','in','when','true','false','nil','for','from'];
+  var RE = /(#[^\n]*)|("(?:\\.|[^"\\])*")|(:[a-zA-Z_*][a-zA-Z0-9_?!]*|\b[a-z_][a-zA-Z0-9_?!]*:(?!:))|(\b[A-Z][a-zA-Z0-9_]*(?:\.[A-Z][a-zA-Z0-9_]*)*)|(\b[a-z_][a-zA-Z0-9_?!]*)/g;
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function span(cls, text) { return '<span class="tok-' + cls + '">' + esc(text) + '</span>'; }
+  function paint(code) {
+    var out = '', last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(code)) !== null) {
+      out += esc(code.slice(last, m.index));
+      if (m[1]) out += span('comment', m[1]);
+      else if (m[2]) out += span('string', m[2]);
+      else if (m[3]) out += span('atom', m[3]);
+      else if (m[4]) out += span('module', m[4]);
+      else out += KEYWORDS.indexOf(m[5]) >= 0 ? span('keyword', m[5]) : esc(m[5]);
+      last = RE.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  document.querySelectorAll('pre.ex').forEach(function (pre) {
+    pre.innerHTML = pre.textContent.split('\n').map(function (line) {
+      var marked = / #≠$/.test(line);
+      var painted = paint(marked ? line.replace(/ #≠$/, '') : line);
+      return marked ? '<span class="hl">' + painted + '</span>' : painted;
+    }).join('\n');
+  });
+})();
+</script>
+</body>
+</html>

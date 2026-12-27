@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roost: declare your domain, derive the rest</title>
+<meta name="description" content="A tutorial for Roost, an Elixir library: declare a domain on Ecto and derive its functions, forms, API, agent tools, access rules and migrations." />
+<style>
+  :root {
+    --bg: #fbfaf8; --surface: #ffffff; --surface-2: #f3f1ec; --border: #dedad2; --text: #1f1d1a;
+    --muted: #6b665e; --accent: #b4490f; --accent-soft: #fbe9dc; --blue: #1d5fa8; --blue-soft: #e6eff9;
+    --purple: #6d3fb0; --green: #1f7a3d; --green-soft: #e4f3e8; --yellow: #8a6100; --yellow-soft: #fbf1d3;
+    --red: #b3261e; --red-soft: #fbe6e4; --code-bg: #f6f4ef; --code-text: #2a2722;
+    --c-comment: #8a857c; --c-string: #1f7a3d; --c-keyword: #b3261e; --c-atom: #1d5fa8; --c-module: #8a4b00;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] {
+      color-scheme: dark;
+      --bg: #12110f; --surface: #1a1917; --surface-2: #23211e; --border: #34312c; --text: #ebe7df;
+      --muted: #a09a8f; --accent: #f08a4b; --accent-soft: #3a2415; --blue: #7ab3ee; --blue-soft: #16273a;
+      --purple: #b99cf0; --green: #6cc788; --green-soft: #16301f; --yellow: #e3b74a; --yellow-soft: #33290f;
+      --red: #f0857d; --red-soft: #3a1917; --code-bg: #0e0d0c; --code-text: #ddd8ce;
+      --c-comment: #7f7a70; --c-string: #8fd3a3; --c-keyword: #f0857d; --c-atom: #7ab3ee; --c-module: #e8b06a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      color-scheme: dark;
+      --bg: #12110f; --surface: #1a1917; --surface-2: #23211e; --border: #34312c; --text: #ebe7df;
+      --muted: #a09a8f; --accent: #f08a4b; --accent-soft: #3a2415; --blue: #7ab3ee; --blue-soft: #16273a;
+      --purple: #b99cf0; --green: #6cc788; --green-soft: #16301f; --yellow: #e3b74a; --yellow-soft: #33290f;
+      --red: #f0857d; --red-soft: #3a1917; --code-bg: #0e0d0c; --code-text: #ddd8ce;
+      --c-comment: #7f7a70; --c-string: #8fd3a3; --c-keyword: #f0857d; --c-atom: #7ab3ee; --c-module: #e8b06a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { overflow-x: clip; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; font-size: 16px; }
+  header.top { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); }
+  header.top > div { max-width: 1160px; margin: 0 auto; padding: 9px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
+  .brand { font-weight: 700; color: var(--accent); text-decoration: none; }
+  .brand span { color: var(--muted); font-weight: 400; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.86rem; }
+  .links a { color: var(--muted); text-decoration: none; }
+  .links a:hover { color: var(--text); }
+  main { max-width: 1160px; margin: 0 auto; padding: 30px 24px 96px; }
+  h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 14px; }
+  h2 { font-size: 1.55rem; letter-spacing: -0.01em; margin: 56px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); scroll-margin-top: 64px; }
+  h3 { font-size: 1.12rem; margin: 32px 0 8px; scroll-margin-top: 64px; }
+  p { margin: 0 0 14px; max-width: 80ch; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; max-width: 80ch; }
+  li { margin-bottom: 6px; }
+  code { font-family: var(--mono); font-size: 0.86em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  pre { margin: 0; padding: 14px 16px; background: var(--code-bg); color: var(--code-text); overflow-x: auto; font-family: var(--mono); font-size: 0.79rem; line-height: 1.55; border-radius: 8px; border: 1px solid var(--border); }
+  pre.sql { white-space: pre-wrap; word-break: break-word; }
+  .lead { font-size: 1.14rem; color: var(--muted); max-width: 78ch; }
+  .note { border: 1px solid var(--border); border-left: 4px solid var(--blue); background: var(--blue-soft); border-radius: 8px; padding: 12px 16px; margin: 16px 0 20px; font-size: 0.93rem; max-width: 90ch; }
+  .note.good { border-left-color: var(--green); background: var(--green-soft); }
+  .note.warn { border-left-color: var(--yellow); background: var(--yellow-soft); }
+  .note > b:first-child { display: block; margin-bottom: 2px; }
+  .wrap { overflow-x: auto; margin: 14px 0 22px; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: var(--surface); }
+  th, td { padding: 9px 13px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 700; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .deny { background: var(--red-soft); color: var(--red); }
+  .allow { background: var(--green-soft); color: var(--green); }
+  .tok-comment { color: var(--c-comment); font-style: italic; }
+  .tok-string { color: var(--c-string); }
+  .tok-keyword { color: var(--c-keyword); }
+  .tok-atom { color: var(--c-atom); }
+  .tok-module { color: var(--c-module); }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.86rem; }
+  .readers {display:flex; gap:6px; flex-wrap:wrap; margin:12px 0}
+  .readers button {cursor:pointer;font:600 .9rem var(--sans);padding:9px 12px;border-radius:20px;background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+  .readers button[aria-pressed=true] {background:var(--text);color:var(--bg)}
+  .answer {background:var(--surface-2);padding:18px;border-radius:10px}
+  .answer pre {background:var(--surface);padding:10px}
+  /* Phones: one compact header row of section links that scrolls sideways. */
+  @media (max-width: 600px) {
+    header.top > div { padding: 8px 16px; gap: 6px 12px; }
+    .brand span { display: none; }
+    header.top nav.links { order: 3; flex: 1 0 100%; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    header.top nav.links::-webkit-scrollbar { display: none; }
+    header.top nav.links a { flex: none; padding: 4px 0; }
+    main { padding: 22px 16px 72px; }
+  }
+  .hero { display:grid; grid-template-columns: 1.25fr 1fr; gap:22px; margin:24px 0 28px; align-items:start; }
+  .hero > div { min-width:0; }
+  .hero pre#hero { font-size:0.82rem; padding:16px 0; }
+  .hero pre#hero .ln { display:block; padding:0 18px; border-left:3px solid transparent; min-width:max-content; }
+  .hero pre#hero .ln.on { background:var(--accent-soft); border-left-color:var(--accent); }
+  .answer p { font-size:.94rem; margin:12px 0 0; }
+  .answer #call { border:0; background:transparent; padding:0 0 10px; color:var(--accent); white-space:pre-wrap; }
+  .above { margin:0 0 6px; } .hero-code .above + pre + .above { margin-top:14px; }
+  .answer [hidden] { display:none; }
+  .answer pre + pre { margin-top:8px; }
+  .small { font-size:.86rem; color:var(--muted); margin-top:12px; }
+  pre + pre, pre + p, .wrap + p { margin-top:14px; }
+  main > pre { margin-bottom:16px; }
+  .steps li { margin-bottom:16px; } .steps pre { margin-top:8px; }
+  main [id] { scroll-margin-top:80px }
+  @media(max-width:1000px){ main [id] { scroll-margin-top:130px } }
+  @media(max-width:900px){ .hero { grid-template-columns:1fr; gap:14px; } }
+  pre[data-from]::before { content: attr(data-from); display:block; margin-bottom:8px; font:600 .72rem var(--sans); color:var(--muted); }
+  .hero pre#hero::before { padding:0 18px; }
+  body:not(.interactive) .readers { display: none; }
+  body:not(.interactive) [data-panel] + [data-panel] { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <a class="brand" href="#top">Roost</a>
+  <nav class="links" aria-label="Sections">
+    <a href="#start">Start</a>
+    <a href="#expressions">Expressions</a>
+    <a href="#rules">Rules</a>
+    <a href="#reading">Reading</a>
+    <a href="#writing">Writing</a>
+    <a href="#custom">Custom operations</a>
+    <a href="#why">Asking why</a>
+    <a href="#surfaces">APIs and agents</a>
+    <a href="#adopt">Adopting</a>
+    <a href="#reference">Reference</a>
+    <a href="#compare">Compare</a>
+  </nav>
+</div></header>
+
+<main id="top">
+  <h1>Declare your domain. Derive the rest.</h1>
+  <p class="lead">Roost brings the useful idea of Ash to plain Ecto. You say once what your data is, what can be done with it, and who may do it. The functions, the forms, the SQL, the API, the tools for AI agents and the migrations come from that.</p>
+
+  <section class="hero" aria-label="One domain and what comes from it">
+    <div class="hero-code">
+      <p class="small above">You write a schema</p>
+<pre class="ex" data-from="lib/helpdesk/support/ticket.ex">schema "tickets" do
+  field :subject, :string, required: true, min_length: 3
+  field :status, Ecto.Enum, values: [:open, :closed], default: :open
+  field :sla_hours, :integer, default: 24
+  field :closed_at, :utc_datetime
+  belongs_to :representative, Helpdesk.Support.Representative
+  # ... and a few more fields
+  timestamps()
+
+  predicate :mine?, representative_id == actor.id
+  derive :overdue?, :boolean,
+    status == :open and inserted_at &lt; ago(sla_hours, :hour)
+end
+
+permit :all, actor.role == :admin
+permit :read, representative.team == actor.team
+permit [:close_ticket, :raise_priority], mine?</pre>
+      <p class="small above">and what can be done with it</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">read :list_tickets, Ticket
+read :get_ticket, Ticket, by: :id
+create :open_ticket, Ticket, accept: [:subject, :priority]
+transition :close_ticket, Ticket, :status,
+  from: :open,
+  to: :closed,
+  set: [closed_at: now(), version: version + 1]</pre>
+    </div>
+    <div class="hero-try">
+      <p class="small above">You get</p>
+      <div class="readers" role="tablist" aria-label="What comes from the domain">
+        <button type="button" role="tab" data-tab="call">Functions</button>
+        <button type="button" role="tab" data-tab="form">Forms</button>
+        <button type="button" role="tab" data-tab="sql">SQL</button>
+        <button type="button" role="tab" data-tab="http">HTTP API</button>
+        <button type="button" role="tab" data-tab="tool">Agent tools</button>
+        <button type="button" role="tab" data-tab="migration">Migrations</button>
+      </div>
+      <div class="answer">
+        <div data-panel="call">
+<pre class="ex"># admin and ann say who is asking
+Support.open_ticket(admin, %{subject: "Printer on fire"})
+# {:ok, %Ticket{status: :open, ...}}
+
+Support.list_tickets(ann,
+  where: expr(overdue?),
+  order_by: [desc: :inserted_at],
+  load: [:overdue?]
+)
+# [%Ticket{overdue?: true, ...}, ...]
+
+Support.close_ticket(ann, id)
+# {:ok, %Ticket{status: :closed, closed_at: ~U[...]}}</pre>
+          <p>One function for each line. They return your Ecto structs.</p>
+        </div>
+        <div data-panel="form">
+<pre class="ex">Support.changeset(:open_ticket, admin, %{subject: "x"})
+# #Ecto.Changeset&lt;valid?: false, errors: [subject:
+#   {"should be at least %{count} character(s)", ...}]&gt;
+
+form = to_form(Support.changeset(:open_ticket, admin))</pre>
+          <p>The limits you put on a field are checked in every operation that accepts it. The result is a changeset, so Phoenix forms work as they are.</p>
+        </div>
+        <div data-panel="sql">
+<pre class="sql">UPDATE tickets
+SET status = 'closed', ...
+WHERE id = ...
+  AND status = 'open'            -- from: :open
+  AND representative_id = ...    -- mine?</pre>
+          <p>Closing a ticket is one statement, and the rules are part of it. This is shortened; <a href="#one-statement">chapter 4</a> has all of it.</p>
+        </div>
+        <div data-panel="http">
+<pre class="ex" data-from="lib/helpdesk_web/api.ex">patch :close_ticket, route: "/:id/close", fields: [:id, :status, :closed_at]</pre>
+<pre data-shows="http">PATCH /tickets/:id/close
+
+{"data": {"type": "tickets", "id": "...",
+  "attributes": {"status": "closed", "closed_at": "..."}}}</pre>
+          <p>One line for each operation you publish. The OpenAPI document comes with it.</p>
+        </div>
+        <div data-panel="tool">
+<pre class="ex" data-from="lib/helpdesk_web/tools.ex">tool :close_ticket, fields: [:id, :status, :closed_at], idempotent: true</pre>
+<pre data-shows="tool">{"name": "close_ticket",
+ "description": "Closes an open ticket.",
+ "inputSchema": {"type": "object",
+   "properties": {"id": {"type": "string", "format": "uuid"}},
+   "required": ["id"]},
+ "annotations": {"readOnlyHint": false,
+   "destructiveHint": true, "idempotentHint": true}}</pre>
+          <p>The same operation as a tool for an AI agent. The agent calls it as the person it works for, and can do no more than they can.</p>
+        </div>
+        <div data-panel="migration">
+<pre data-shows="migration">$ mix roost.gen.migration create_tickets
+
+create table(:tickets, primary_key: false) do
+  add :id, :uuid, primary_key: true
+  add :subject, :text, null: false
+  add :representative_id, references(:representatives, type: :uuid)
+  add :tenant_id, :uuid, null: false
+  ...
+end
+
+create index(:tickets, [:tenant_id, :representative_id])</pre>
+          <p>What the schema says and the database lacks, as an ordinary Ecto migration for you to read and run.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p><strong>It is still Ecto.</strong> The schema is an Ecto schema, a read is an Ecto query you can build on with <code>from</code>, input is a changeset, and your Repo owns the transaction. Everything becomes SQL on your database.</p>
+
+  <h2 id="start">Before you start</h2>
+  <p>This page builds a help desk one idea at a time. It assumes you have written an Ecto schema, a query and a changeset. Knowing Phoenix contexts helps. You do not need to know Ash.</p>
+  <p>The <a href="https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/support.ex">complete Helpdesk example</a> comes with Roost. It needs Elixir 1.18 or later. It uses SQLite, so there is no server to set up. In a new directory, run these commands to fetch the example and try it.</p>
+<pre>mix hex.package fetch roost 0.4.0 --unpack --output roost-0.4.0
+cd roost-0.4.0/examples/helpdesk
+mix deps.get
+mix test</pre>
+  <p>Everything on this page works on PostgreSQL too, except where it says otherwise. To run the example there, use <code>ROOST_PG=1 mix test</code>.</p>
+  <p>To use Roost in a project that already has Ecto, add it to <code>mix.exs</code>:</p>
+<pre class="ex">{:roost, "~&gt; 0.4.0"}</pre>
+  <p>Then write a scope, a schema and a domain, as below, and let <code>mix roost.gen.migration</code> <a href="#migrations">write the migration</a>. If your tables exist already, <a href="#adopt">chapter 8</a> moves them over one at a time.</p>
+  <div class="note"><b>How to read the code here</b>A block with a file name comes from the example. It may leave lines out. A block without one is a call you could make, or a form the help desk does not need; then the text says so.</div>
+
+  <h2 id="words">Four words</h2>
+  <p>Everything else is built from these.</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Word</th><th>What it is</th><th>In the help desk</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Schema</strong></td><td>An Ecto schema that also holds the rules for its rows</td><td><code>Ticket</code>, <code>Representative</code></td></tr>
+      <tr><td><strong>Rule</strong></td><td>A line in a schema that says who may do what to which rows</td><td><code>permit :read, representative.team == actor.team</code></td></tr>
+      <tr><td><strong>Domain</strong></td><td>A module that lists the operations. Each becomes a function. It plays the part of a Phoenix context</td><td><code>Helpdesk.Support</code></td></tr>
+      <tr><td><strong>Scope</strong></td><td>A value that says who is asking. Every function of a domain takes it first</td><td><code>%Helpdesk.Scope{}</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>A scope holds two things that rules use. The <strong>actor</strong> is the person asking. The <strong>tenant</strong> is the customer whose data they work in: when several companies share one database, each is a tenant, and must never see another’s rows. An application with a single customer leaves the tenant out.</p>
+<pre class="ex" data-from="lib/helpdesk/scope.ex">defmodule Helpdesk.Scope do
+  use Roost.Scope, required: [:tenant, actor: [:id, :role]]
+
+  defstruct [:actor, :tenant, :now]
+end</pre>
+<pre class="ex">ann = %Helpdesk.Scope{
+  tenant: acme_id,
+  actor: %{id: ann_id, role: :rep, team: "billing"}
+}</pre>
+  <p>On this page <code>ann</code>, <code>bob</code>, <code>dee</code> and <code>admin</code> are such scopes, and <code>scope</code> is anybody’s. <code>required:</code> lists what may not be missing. <code>:now</code> is the time that <code>now()</code> means. Leave it empty for the current time, or set it in a test.</p>
+  <div class="note warn"><b>Build the scope from the session</b>Roost believes what the scope says. Never fill it from request parameters, or a caller could choose their own role or tenant.</div>
+  <p>And this is the start of the domain:</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">defmodule Helpdesk.Support do
+  use Roost.Domain, repo: Helpdesk.Repo, notify: [Helpdesk.Broadcasts]
+  alias Helpdesk.Support.{AuditEntry, Priority, Representative, Ticket}
+
+  read :list_tickets, Ticket
+  read :get_ticket, Ticket, by: :id
+  # ... more operations
+end</pre>
+  <p>Now there is a <code>Support.list_tickets(ann)</code> and a <code>Support.get_ticket(ann, id)</code>. (<code>notify:</code> is about <a href="#events">events</a>, in chapter 5.)</p>
+
+  <h2 id="expressions">1. Named expressions: predicate and derive</h2>
+  <p>Give the conditions and values you use often a name, inside the <code>schema</code> block. A <code>predicate</code> is a yes-or-no question about a row. A <code>derive</code> is any other value the database can compute.</p>
+<pre class="ex" data-from="lib/helpdesk/support/ticket.ex">predicate :mine?, representative_id == actor.id
+
+derive :overdue?, :boolean, status == :open and inserted_at &lt; ago(sla_hours, :hour)
+derive :assignee_label, :string, coalesce(representative.name, "Unassigned") &lt;&gt; " [" &lt;&gt; priority &lt;&gt; "]"</pre>
+  <p>What follows the name is an <strong>expression</strong>:</p>
+  <ul>
+    <li>A bare name, such as <code>status</code>, is a column or another derived field.</li>
+    <li>A dot follows a relationship: <code>representative.name</code>.</li>
+    <li><code>actor</code> is the actor of the scope, so <code>actor.id</code> is the id of whoever is asking.</li>
+  </ul>
+  <p>Roost checks the names and types when the module compiles, then turns the expression into SQL.</p>
+  <p>Once it has a name you can use it everywhere: in a rule, a filter, a sort, the result, or another expression. Nothing is computed until you ask. A derived field you did not load holds <code>%Roost.NotLoaded{}</code>, so it cannot be mistaken for <code>nil</code>.</p>
+  <div class="note"><b>A name gives nobody access</b><code>mine?</code> only answers a question. Access comes from a <code>permit</code>, in the next chapter.</div>
+
+  <h3 id="expr">When to write <code>expr</code> and <code>^</code></h3>
+  <p>In a declaration, as above, you write an expression bare. In ordinary Elixir code, wrap it in <code>expr(...)</code>, so that Elixir does not try to run it. Put <code>^</code> before an Elixir variable to use its value, as in an Ecto query.</p>
+<pre class="ex">import Roost.Expr
+
+level = :high
+Support.list_tickets(ann, where: expr(priority == ^level and overdue?))</pre>
+  <div class="wrap"><table>
+    <thead><tr><th>Where you are</th><th>What you write</th></tr></thead>
+    <tbody>
+      <tr><td>A declaration in a schema or a domain</td><td><code>where: priority != :urgent</code></td></tr>
+      <tr><td>A call, or the body of a function</td><td><code>where: expr(priority != :urgent)</code></td></tr>
+      <tr><td>Either, with a value from Elixir</td><td><code>^level</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="aggregates">Counting related rows</h3>
+  <p>The help desk’s second schema is the person who handles tickets. It has many of them, and can count them and add them up:</p>
+<pre class="ex" data-from="lib/helpdesk/support/representative.ex">schema "representatives" do
+  field :name, :string, required: true
+  field :team, :string
+  field :active?, :boolean, default: true, source: :active
+  has_many :tickets, Helpdesk.Support.Ticket
+
+  derive :open_tickets, :integer, count(tickets, status == :open)
+  derive :open_sla_hours, :integer, sum(tickets.sla_hours, status == :open)
+  derive :percent_open, :float, coalesce(open_tickets / count(tickets) * 100, 0)
+end</pre>
+  <p>The second argument says which related rows to include. In it, <code>status</code> is the ticket’s. There are also <code>count_distinct</code>, <code>min</code>, <code>max</code>, <code>avg</code> and <code>exists</code>.</p>
+  <p>To reach back to the row you started from, write <code>parent(...)</code>. This would count the tickets that are older than the representative’s own record. The help desk does not need it:</p>
+<pre class="ex">derive :inherited_tickets, :integer, count(tickets, inserted_at &lt; parent(inserted_at))</pre>
+
+  <h2 id="rules">2. Rules: permit, forbid and hide</h2>
+  <p>Below the <code>schema</code> block, say who may do what to which rows. Pick a person and an action, and see which lines decide the answer:</p>
+  <section class="hero" aria-label="Four people and one ticket">
+    <div class="hero-code">
+<pre class="ex" id="hero" data-from="lib/helpdesk/support/ticket.ex">use Roost.Schema, tenant: :tenant_id
+
+predicate :mine?, representative_id == actor.id
+
+permit :all, actor.role == :admin
+permit :read, representative.team == actor.team
+permit [:close_ticket, :raise_priority], mine?
+
+forbid :all, not is_nil(deleted_at)
+
+hide :internal_notes, unless: actor.role == :admin</pre>
+    </div>
+    <div class="hero-try">
+      <div class="readers" role="group" aria-label="Who is asking">
+        <button type="button" data-who="admin" aria-pressed="false">Admin</button>
+        <button type="button" data-who="ann" aria-pressed="true">Ann, Billing</button>
+        <button type="button" data-who="dee" aria-pressed="false">Dee, Billing</button>
+        <button type="button" data-who="bob" aria-pressed="false">Bob, Tech</button>
+      </div>
+      <div class="readers" role="group" aria-label="What they do">
+        <button type="button" data-ask="get" aria-pressed="true">Open the ticket</button>
+        <button type="button" data-ask="list" aria-pressed="false">List tickets</button>
+        <button type="button" data-ask="close" aria-pressed="false">Close it</button>
+      </div>
+      <div class="answer" aria-live="polite">
+        <pre id="call">Support.get_ticket(ann, id)</pre>
+        <pre id="result">{:ok, %Ticket{
+  subject: "Printer on fire",
+  internal_notes: nil
+}}</pre>
+        <p id="because">The ticket belongs to Ann’s team, so it opens. The notes are for admins, so they read as nil.</p>
+      </div>
+      <noscript><p>Ann can read and close her ticket. Dee is on the same team and can read it. Bob is on another team and cannot see it. Only the admin sees the internal notes.</p></noscript>
+      <p class="small">The ticket is “Printer on fire”, assigned to Ann. The answers come from the Helpdesk example in the repository, where a test checks them.</p>
+    </div>
+  </section>
+  <p>There is no permission check in the calling code. The rules become part of the SQL, so a row Bob may not see never leaves the database, and a list, a count and an update all follow the same lines.</p>
+  <ul>
+    <li><strong>A row passes when some <code>permit</code> matches and no <code>forbid</code> does.</strong> With no matching permit the answer is no. The order of the lines never matters.</li>
+    <li><strong><code>permit</code> names what it allows.</strong> <code>:read</code> covers every read. A write goes by the name of its operation, such as <code>:close_ticket</code>. <code>:all</code> covers everything. This name is called an <strong>ability</strong>.</li>
+    <li><strong><code>forbid</code> wins,</strong> even over an admin. Here it puts deleted tickets out of everybody’s reach.</li>
+    <li><strong><code>hide</code> is about one column.</strong> For everyone else it reads as <code>nil</code>, in results, filters and sorts alike, so nobody can guess it with a filter.</li>
+    <li><strong><code>tenant:</code> applies always.</strong> No rule can reach a row of another tenant, not even through a relationship. New rows get the tenant from the scope.</li>
+  </ul>
+  <p><code>:raise_priority</code> is not the name of an operation. It is an ability that two operations share, as <a href="#writing">chapter 4</a> shows.</p>
+
+  <h3 id="create-rules">Who may create</h3>
+  <p>In these rules only an admin may open a ticket, because no other line mentions <code>:open_ticket</code>. Ann gets <code>{:error, :not_allowed}</code>. To let representatives open tickets for themselves, you would add this to the domain and to the schema:</p>
+<pre class="ex"># in the domain: the new ticket belongs to whoever opens it
+create :open_ticket, Ticket,
+  accept: [:subject, :priority],
+  set: [representative_id: actor.id]
+
+# in Ticket
+permit :open_ticket, mine?</pre>
+  <p>A new row does not exist before it is written, so the rule is checked against the row as it was created. If the rule says no, nothing is kept.</p>
+
+  <h3 id="aggregate-rules">Totals follow the rules too</h3>
+  <p>A count or a sum covers only the related rows the caller may read. So the same question, how many open tickets does each representative have, has different answers:</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Who asks</th><th><code>open_tickets</code> of Ann</th><th><code>open_tickets</code> of Bob</th></tr></thead>
+    <tbody>
+      <tr><td>An admin</td><td>3</td><td>1</td></tr>
+      <tr><td>Ann</td><td>3</td><td>0</td></tr>
+      <tr><td>Bob</td><td>0</td><td>1</td></tr>
+    </tbody>
+  </table></div>
+  <p>Read the last row as: Bob asks. Ann has three open tickets, but Bob may read none of them, so the count Bob gets for Ann is 0.</p>
+  <p>If a total would include a value that is hidden from the caller, the total is <code>nil</code>. A partial sum would look right and be wrong.</p>
+
+  <h3 id="missing">Missing values do not match</h3>
+  <p>Take a ticket that nobody is assigned to, and Cy, who has no team. Does <code>representative.team == actor.team</code> let Cy read it? Both sides are missing, and in Elixir <code>nil == nil</code> is true. Here the answer is no: a comparison is true only when both sides are present.</p>
+  <p><code>not</code> simply turns that answer around, so it does match when a side is missing:</p>
+  <div class="wrap"><table>
+    <thead><tr><th>You write</th><th>Both sides present</th><th>A side is missing</th></tr></thead>
+    <tbody>
+      <tr><td><code>a == b</code></td><td>a equals b</td><td>false</td></tr>
+      <tr><td><code>a != b</code></td><td>a differs from b</td><td>false</td></tr>
+      <tr><td><code>not (a == b)</code></td><td>a differs from b</td><td><strong>true</strong></td></tr>
+      <tr><td><code>a &lt; b</code>, <code>a in list</code></td><td>the comparison</td><td>false</td></tr>
+    </tbody>
+  </table></div>
+  <p>This matters most in a <code>forbid</code>. Say you want to block everyone outside the ticket’s team:</p>
+  <ul>
+    <li><code>forbid :all, representative.team != actor.team</code> does not block an unassigned ticket, because there is no team to compare.</li>
+    <li><code>forbid :all, not (representative.team == actor.team)</code> does.</li>
+  </ul>
+  <p>To test for a missing value write <code>is_nil(x)</code>; <code>x == nil</code> does not compile. There are <a href="#cases">more cases</a> in the reference.</p>
+
+  <h3 id="who-sees">Where the rules apply</h3>
+  <p>The functions of a domain apply the rules for you. Your own <code>Repo</code> calls do not:</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Where a table is read</th><th>What applies</th></tr></thead>
+    <tbody>
+      <tr><td>A domain’s function: its rows, filter, sort, loads and derived fields</td><td>The tenant, the <code>:read</code> rule of every table it reaches, and <code>hide</code></td></tr>
+      <tr><td>Inside <code>permit</code>, <code>forbid</code> and <code>hide</code></td><td>The tenant only. A rule can look at a row or a column its caller cannot see</td></tr>
+      <tr><td>A <code>Repo</code> call you write yourself</td><td>Nothing. It does what Ecto does</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="reading">3. Reading</h2>
+  <p>Each <code>read</code> line in the domain declares one function:</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">read :list_tickets, Ticket
+read :get_ticket, Ticket, by: :id
+read :list_representatives, Representative
+@card [:overdue?, :assignee_label]
+read :ticket_card, Ticket, by: :id, load: @card</pre>
+  <div class="wrap"><table>
+    <thead><tr><th>Declared</th><th>Called</th><th>Returns</th></tr></thead>
+    <tbody>
+      <tr><td><code>read :list_tickets, Ticket</code></td><td><code>Support.list_tickets(scope)</code></td><td>A list, perhaps empty</td></tr>
+      <tr><td><code>read :get_ticket, Ticket, by: :id</code></td><td><code>Support.get_ticket(scope, id)</code></td><td><code>{:ok, ticket}</code> or <code>{:error, :not_found}</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><code>by: :id</code> means: find one row by this field. You get <code>:not_found</code> both for a ticket that does not exist and for one you may not see.</p>
+  <p>A call can filter, sort and limit. <code>load:</code> adds derived fields and relationships to the result:</p>
+<pre class="ex">{:ok, card} = Support.ticket_card(scope, id)
+card.assignee_label                    # "Ann [high]"
+
+Support.list_tickets(scope,
+  where: expr(priority == :high and overdue?),
+  order_by: [desc: :inserted_at],
+  load: [:assignee_label, representative: [:open_tickets]],
+  limit: 50
+)</pre>
+  <p>The second load brings each ticket’s representative, with their count of open tickets. A loaded row passes through the <code>:read</code> rule of its own schema. For Ann, Roost sends roughly this. SQL on this page is written as for PostgreSQL. SQLite gets nearly the same, with <code>?</code> in place of <code>$1</code>:</p>
+<pre class="sql">SELECT ... FROM "tickets" AS t0
+LEFT OUTER JOIN "representatives" AS r1
+  ON r1."id" = t0."representative_id" AND r1."tenant_id" = $2
+WHERE t0."tenant_id" = $3                                   -- tenant:
+  AND r1."team" = $4                                        -- permit :read
+  AND t0."deleted_at" IS NULL                               -- forbid :all
+  AND t0."priority" = $5 AND t0."status" = $6 AND ...       -- your where:</pre>
+  <p>For an admin the team test and its join are not there at all. Roost settles what it can from the scope before it writes the SQL.</p>
+
+  <h3 id="search">A search box</h3>
+  <p>Let the caller supply a piece of text. Keep the meaning of a match in the domain.</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">read :search_tickets, Ticket,
+  args: [text: [type: :string, required: true, max_length: 80, description: "Part of the subject."]],
+  where: contains(lower(subject), lower(arg.text)),
+  order_by: [:subject],
+  description: "Finds tickets by subject."</pre>
+<pre class="ex">{:ok, [printer]} = Support.search_tickets(ann, text: "PRINT")
+{:ok, []} = Support.search_tickets(bob, text: "PRINT")
+{:error, %Ecto.Changeset{}} = Support.search_tickets(ann, %{})</pre>
+  <p>A read with <code>args:</code> takes a map or keyword list before the options. Its answer comes in <code>{:ok, …}</code> because checking the arguments can fail. The same declaration will give us a form, an HTTP filter and a tool in <a href="#forms">chapter 7</a>.</p>
+
+  <h3 id="only">A number or a column</h3>
+  <p>Often you want a count, a yes or no, or one column. Ask the same read for it with <code>only:</code>:</p>
+<pre class="ex">Support.list_tickets(ann, only: :count)                         # 4
+Support.list_tickets(ann, where: expr(overdue?), only: :any?)   # true
+Support.list_tickets(ann, only: :subject)                       # ["Printer on fire", ...]
+Support.list_tickets(ann, only: [:subject, :overdue?])          # [%{subject: "Printer on fire", overdue?: true}, ...]
+Support.get_ticket(ann, id, only: :subject)                     # {:ok, "Printer on fire"}</pre>
+  <p>It covers the rows the read would give, under the same rules, and a hidden value is still <code>nil</code>.</p>
+
+  <h3 id="pages">Pages</h3>
+  <p>With <code>page:</code> a read returns a page in place of a list. Pass its <code>after</code> to get the next one:</p>
+<pre class="ex">first = Support.list_tickets(scope, order_by: [:subject], page: [limit: 20])
+next = Support.list_tickets(scope, order_by: [:subject], page: [limit: 20, after: first.after])
+{next.entries, next.more?}</pre>
+  <p>The cursor contains the last subject and id. Pass it unchanged. When you publish a list as an API or tool, every field in the cursor must be one the list can show.</p>
+
+  <h3 id="queries">Reusable queries</h3>
+  <p>When several places need the same filter and order, write them once as a query:</p>
+<pre class="ex" data-from="lib/helpdesk/support/queries.ex">require Roost.Query, as: Q
+
+def open_by_subject, do: Ticket |&gt; Q.where(status == :open) |&gt; Q.order_by(:subject)</pre>
+  <p>It holds no scope, so by itself it can read nothing. Give it to a read, or use it to choose and sort the related rows of a load:</p>
+<pre class="ex">Support.list_tickets(scope, Queries.open_by_subject())
+Support.list_representatives(scope, load: [tickets: Queries.open_by_subject()])</pre>
+  <p><code>Roost.Query</code> takes expressions bare. Writing <code>Q.where</code> leaves <code>where</code> free for Ecto in the same module.</p>
+
+  <h3 id="ecto-around">When you need more, write Ecto</h3>
+  <p><code>Roost.query/3</code> returns an Ecto query of the rows this person may read. Hidden columns are <code>nil</code> in it, and the derived fields you load are columns. Build on it with <code>from</code>:</p>
+<pre class="ex" data-from="lib/helpdesk/reports.ex">from(t in Roost.query(scope, Ticket),
+  join: r in subquery(Roost.query(scope, Representative)),
+  on: r.id == t.representative_id,
+  group_by: r.team,
+  order_by: r.team,
+  select: %{team: r.team, tickets: count(t.id), average_sla_hours: type(avg(t.sla_hours), :decimal)}
+)
+|&gt; Repo.all()</pre>
+  <p>Nothing you add around it can bring back a row the rules left out, not even <code>or_where: true</code>. That protects only the tables you read through <code>Roost.query/3</code>. A plain <code>join: r in Representative</code> would check no rule, so join its scoped query, as here.</p>
+
+  <p>To start from a named read, ask for <code>only: :query</code>. Here we count matches by status without repeating the search or fetching a single ticket into Elixir.</p>
+<pre class="ex" data-from="lib/helpdesk/reports.ex">def matches_by_status(scope, params) do
+  with {:ok, query} &lt;- Support.search_tickets(scope, params, only: :query) do
+    totals = from(t in query, group_by: t.status, select: {t.status, count(t.id)})
+    {:ok, Map.new(Repo.all(totals))}
+  end
+end</pre>
+<pre class="ex">Helpdesk.Reports.matches_by_status(ann, text: "o")
+# {:ok, %{open: 3, closed: 1}}</pre>
+
+  <h3 id="derived-more">Derived fields with an argument, or in Elixir</h3>
+  <p>A derived field can take an argument. In the expression it is <code>arg.</code> and its name:</p>
+<pre class="ex" data-from="lib/helpdesk/support/representative.ex">derive :overloaded?, :boolean, open_tickets &gt;= arg.max_open, args: [max_open: [type: :integer, default: 10]]</pre>
+<pre class="ex">Support.list_representatives(scope,
+  where: expr(overloaded?(max_open: 5)),
+  load: [overloaded?: [max_open: 5]]
+)</pre>
+  <p>And when SQL is the wrong tool, Elixir can compute it. <code>from:</code> names the fields that the function <code>with:</code> gets:</p>
+<pre class="ex" data-from="lib/helpdesk/support/ticket.ex">derive :hours_to_breach, :integer,
+  from: [:sla_hours, :inserted_at],
+  with: &amp;Helpdesk.Support.Sla.hours_to_breach/2</pre>
+  <p>Such a field is computed after the read, so you can load it but not filter or sort by it.</p>
+
+  <h3 id="second-audience">Letting others see a row for one purpose</h3>
+  <p>The next two forms are for needs the help desk does not have. Skip them on a first reading.</p>
+  <p>Think of an application with mailboxes. The owner reads a mailbox. Other people should only be able to find the ones they can write to. That is a second kind of read, so give it an ability of its own:</p>
+<pre class="ex">read :list_mailboxes, Mailbox
+read :writable_mailboxes, Mailbox, ability: :write_to
+
+# in Mailbox
+permit :read, owner_id == actor.id
+permit :write_to, open? or exists(contacts, person_id == actor.id)
+hide :draft_count, unless: owner_id == actor.id</pre>
+  <p><code>list_mailboxes</code> still gives you only your own. If the other people were added to <code>permit :read</code>, it would list everyone’s. The second read returns every column that is not hidden, so <code>hide</code> what others must not see. Rows it loads from other schemas pass their own <code>:read</code>.</p>
+
+  <h3 id="scope-facts">Asking the database about the caller</h3>
+  <p>Some things about a caller cost a query, such as whether their session is still active. Declare it in the scope with <code>fact</code>. It is looked up only when a rule reads <code>scope.active?</code>:</p>
+<pre class="ex">defmodule MyApp.Caller do
+  use Roost.Scope
+  defstruct [:actor, :tenant, :now]
+
+  fact active?(scope), do: MyApp.Sessions.active?(scope.actor)
+end
+
+# in a schema
+forbid :all, not scope.active?</pre>
+  <p>One call asks once, however many rules read it. The next call asks again. In Elixir it is the function <code>MyApp.Caller.active?(scope)</code>, not a field.</p>
+
+  <h2 id="writing">4. Writing</h2>
+  <p>Writes are declared in the domain too. There are four kinds:</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">create :open_ticket, Ticket, accept: [:subject, :priority], load: @card
+
+update :bump_ticket, Ticket,
+  ability: :raise_priority,
+  where: priority != :urgent,
+  set: [priority: Priority.one_step_up()]
+
+transition :close_ticket, Ticket, :status,
+  from: :open,
+  to: :closed,
+  set: [closed_at: now(), version: version + 1],
+  target: :any
+
+delete :remove_ticket, Ticket, set: [deleted_at: now()]</pre>
+  <ul>
+    <li><strong><code>create</code></strong> adds a row. <code>accept:</code> lists the fields a caller may give. Anything else they send is ignored.</li>
+    <li><strong><code>update</code></strong> changes a row. <code>set:</code> says what changes, and <code>where:</code> when it applies: an urgent ticket cannot go higher.</li>
+    <li><strong><code>transition</code></strong> is an update that moves one field from one state to another.</li>
+    <li><strong><code>delete</code></strong> removes the row. With <code>set:</code> it only marks it, and here the <code>forbid</code> of chapter 2 then puts it out of reach.</li>
+  </ul>
+  <p><code>load: @card</code> gives the new ticket the same derived fields as <code>ticket_card</code>. Roost reads them under the caller’s rules before committing. This can cost another query. For a ticket already in hand, use <code>Support.load(scope, ticket, [:assignee_label])</code>.</p>
+  <ul>
+    <li><strong><code>ability: :raise_priority</code></strong> replaces the operation’s own name in the rules. The one line <code>permit :raise_priority, mine?</code> then covers <code>bump_ticket</code> and also <code>escalate_ticket</code>, which comes in chapter 5.</li>
+    <li><strong><code>version: version + 1</code></strong> counts the changes to a ticket. A later write can ask for the version it saw, and so notice that somebody else was faster. <a href="#assign">Assigning a ticket</a> does.</li>
+  </ul>
+  <p><code>Priority.one_step_up()</code> is an ordinary function that returns an expression. This is how you share a piece of logic:</p>
+<pre class="ex" data-from="lib/helpdesk/support/priority.ex">defmodule Helpdesk.Support.Priority do
+  import Roost.Expr
+
+  def one_step_up do
+    expr(
+      cond do
+        priority == :low -&gt; :normal
+        priority == :normal -&gt; :high
+        true -&gt; :urgent
+      end
+    )
+  end
+end</pre>
+  <p>Invalid input gives you a changeset, as in Ecto:</p>
+<pre class="ex">{:ok, %Ticket{} = ticket} = Support.open_ticket(admin, %{subject: "Printer on fire"})
+{:error, %Ecto.Changeset{}} = Support.open_ticket(admin, %{subject: "x"})
+
+{:ok, %Ticket{status: :closed}} = Support.close_ticket(admin, ticket)</pre>
+
+  <h3 id="one-statement">The check and the write are one statement</h3>
+  <p>When Ann closes a ticket, the database gets this:</p>
+<pre class="sql">UPDATE "tickets" AS t0
+SET "updated_at" = $1, "status" = $2, "closed_at" = $3, "version" = t0."version" + $4
+WHERE t0."tenant_id" = $5             -- tenant:
+  AND t0."representative_id" = $6     -- permit :close_ticket, mine?
+  AND t0."deleted_at" IS NULL         -- forbid :all
+  AND t0."status" = $7                -- from: :open
+  AND t0."id" = $8                    -- the ticket
+RETURNING ...</pre>
+  <p>Nothing can change between the check and the write. If two people close the ticket at once, the second waits, finds it closed, and changes nothing.</p>
+
+  <h3 id="targets">One row, or many</h3>
+  <p>A write on an existing row takes one row, as a struct or an id. <code>target:</code> in its declaration allows more. With <code>:many</code> it takes a list or a filter, and with <code>:any</code> one row as well. The help desk’s <code>close_ticket</code> says <code>target: :any</code>:</p>
+<pre class="ex">Support.close_ticket(ann, ticket)                 # {:ok, %Ticket{}}
+Support.close_ticket(ann, [mine, not_mine])       # {:error, :not_found}, and nothing is written
+Support.close_ticket(ann, where: expr(priority == :low and overdue?))  # {:ok, 1}, the count</pre>
+  <p>A list is all or nothing. A filter changes the rows it matches that the caller may change.</p>
+
+  <h3 id="errors">What comes back</h3>
+  <p>A write returns the row as the caller may read it. When it fails, the error says no more than the caller could have read:</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Error</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><code>{:error, %Ecto.Changeset{}}</code></td><td>The input is invalid</td></tr>
+      <tr><td><code>{:error, :not_found}</code></td><td>There is no such row, or the caller may not see it. For a list: some row in it could not be written, whatever the reason</td></tr>
+      <tr><td><code>{:error, :not_allowed}</code></td><td>The caller can see the row, but a rule or the <code>where:</code> said no. Also a refused <code>create</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>A write can declare <code>errors: :detailed</code>, to tell a rule from a <code>where:</code>, or <code>errors: :opaque</code>, to say <code>:not_found</code> in both cases.</p>
+  <p>Sometimes the write itself moves a row out of view. If Ann could hand a ticket to another team, the ticket would be out of Ann’s sight afterwards. The write succeeded, so you get <code>:ok</code>, with a marker in place of the row:</p>
+<pre class="ex">case Support.close_ticket(scope, id) do
+  {:ok, %Ticket{} = ticket} -&gt; {:closed, ticket}
+  {:ok, %Roost.NotVisible{}} -&gt; :closed_out_of_sight   # it happened; do not retry
+  {:error, reason} -&gt; {:error, reason}
+end</pre>
+
+  <h3 id="checks">Your own checks</h3>
+  <p>The help desk gets by with the options above. This and the next two forms are for when you need more.</p>
+  <p><code>validate:</code> names a function that adds checks to the changeset. <code>ensure:</code> is a condition on the row after the write. If it does not hold, the write is undone and you get <code>{:error, :ensure_failed}</code>:</p>
+<pre class="ex">update :set_hours, Ticket,
+  accept: [:sla_hours],
+  validate: &amp;Sla.whole_days/1,
+  ensure: sla_hours &lt;= 240
+
+# in Sla
+def whole_days(changeset) do
+  Ecto.Changeset.validate_change(changeset, :sla_hours, fn :sla_hours, hours -&gt;
+    if rem(hours, 24) == 0, do: [], else: [sla_hours: "must be whole days"]
+  end)
+end</pre>
+  <p>If you already have a changeset function, <code>changeset: &amp;Ticket.changeset/2</code> uses it in place of <code>accept:</code>.</p>
+
+  <h3 id="create-set">Filling in fields of a new row</h3>
+  <p><code>set:</code> on a <code>create</code> gives values the caller has no say in. Here a comment always belongs to the person who wrote it:</p>
+<pre class="ex">create :post_comment, Comment,
+  accept: [:ticket_id, :body],
+  set: [author_id: actor.id, state: :visible]</pre>
+
+  <h3 id="conflict">Insert or update</h3>
+  <p>A setting should be created the first time and changed after that. <code>conflict:</code> names the fields that make a row unique, and <code>replace:</code> what to change when it is there already:</p>
+<pre class="ex">create :save_setting, Setting,
+  accept: [:name, :value],
+  set: [user_id: actor.id],
+  conflict: [:user_id, :name],
+  replace: [:value]
+
+# in Setting
+unique [:user_id, :name]</pre>
+  <ul>
+    <li>Without <code>replace:</code> you get the existing row, unchanged.</li>
+    <li>To build on the old value, write an expression. <code>replace: [n: n + new.n]</code> is a counter: <code>n</code> is the stored value, and <code>new.n</code> the one just sent.</li>
+    <li>The rules must allow the caller to write the row that is there, or the answer is <code>:not_allowed</code>.</li>
+  </ul>
+
+  <p>Sometimes you need to know whether an import is a retry. Give the source’s id to the first insert and keep the ticket on later attempts, even if someone has since edited it.</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">create :import_ticket, Ticket,
+  accept: [:subject, :priority],
+  args: [source_id: [type: :uuid, required: true]],
+  set: [id: arg.source_id],
+  conflict: [:id],
+  returns: :outcome</pre>
+<pre class="ex">params = %{source_id: Ecto.UUID.generate(), subject: "Door jammed"}
+{:ok, {:written, ticket}} = Support.import_ticket(admin, params)
+{:ok, {:kept, ^ticket}} = Support.import_ticket(admin, params)</pre>
+  <p>Only the first call sends an event. Here the tag reveals whether the id already existed, even if the ticket itself is hidden. Reserve it for callers who may know that.</p>
+  <p>With a conditional <code>replace:</code>, both an insert and a replacement give <code>:written</code>. For a high score, <code>where: points &lt; new.points</code> gives <code>:kept</code> on a tie.</p>
+
+  <h2 id="custom">5. Custom operations</h2>
+  <p>Some work needs more than one statement. <code>defoperation</code> gives you a function body that runs in a transaction. This one raises a ticket’s priority and records why:</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">defoperation escalate_ticket(scope, tickets, args),
+  on: Ticket,
+  ability: :raise_priority,
+  allow: true,
+  # ...
+  where: priority != :urgent,
+  args: [reason: [type: :string, required: true, min_length: 10]],
+  returns: Ticket,
+  load: @card do
+  with {:ok, ticket} &lt;-
+         Roost.update(tickets, set: [priority: Priority.one_step_up(), escalated_at: expr(now())]),
+       {:ok, _entry} &lt;-
+         Repo.insert(%AuditEntry{
+           tenant_id: ticket.tenant_id,
+           ticket_id: ticket.id,
+           actor_id: scope.actor.id,
+           event: "escalated: " &lt;&gt; args.reason
+         }) do
+    {:ok, ticket}
+  end
+end</pre>
+<pre class="ex">Support.escalate_ticket(ann, ticket, %{reason: "Customer is blocked"})</pre>
+  <ul>
+    <li><strong><code>on: Ticket</code></strong> makes it a write on tickets. <code>tickets</code> stands for the ticket the caller passed.</li>
+    <li><strong><code>Roost.update/2</code></strong> does the write. It takes <code>set:</code>, like a declared update, and applies the tenant, the rule and the <code>where:</code>.</li>
+    <li><strong><code>args:</code></strong> are converted and checked before the transaction starts. Wrong ones give you a changeset.</li>
+    <li><strong><code>load: @card</code></strong> refreshes the declared fields after the audit entry succeeds. The caller and the event both get the new label, such as <code>Ann [urgent]</code>. A failed load rolls back the escalation.</li>
+    <li><strong>An <code>{:error, _}</code></strong> from the body undoes everything it wrote.</li>
+  </ul>
+  <p>Use <code>load:</code> with a single row or a list of rows. It reads the fields again even if the body fetched them earlier. Closing a ticket, for example, changes its representative’s open count. To return a value calculated by the body itself, use a <a href="#calling-others">typed map</a>.</p>
+  <div class="note warn"><b>The rest of the body is your code</b>The <code>Repo.insert</code> above is plain Ecto. It checks no rule and does not fill in the tenant, so the body sets <code>tenant_id</code> itself.</div>
+  <h3 id="three-checks">Three checks, one after another</h3>
+  <p><code>allow:</code>, <code>ability:</code> and <code>where:</code> can each stop the operation. They answer different questions:</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Option</th><th>The question</th><th>When</th><th>In <code>escalate_ticket</code></th></tr></thead>
+    <tbody>
+      <tr><td><code>allow:</code></td><td>May this person call the function at all? It can look at the scope, not at a row</td><td>Before the body runs</td><td><code>true</code>: anybody may try</td></tr>
+      <tr><td><code>ability:</code></td><td>Do the rules permit this on this row?</td><td>In <code>Roost.update</code></td><td>An admin, or <code>mine?</code></td></tr>
+      <tr><td><code>where:</code></td><td>Is the row in the right state?</td><td>In <code>Roost.update</code></td><td>Not urgent yet</td></tr>
+    </tbody>
+  </table></div>
+  <p>So <code>allow: true</code> does not open tickets to everyone. It leaves the decision to the rules. You have to write it, so that nobody forgets the question. A stricter one is <code>allow: actor.role == :admin</code>.</p>
+
+  <h3 id="calling-others">An operation without a target row</h3>
+  <p>We can offer the <a href="#ecto-around">team report</a> to an API or an agent. It takes no ticket, so leave out <code>on:</code>. It runs one query, so we can skip the surrounding transaction.</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">@team [
+  team: [type: :string, null: true],
+  tickets: :integer,
+  average_sla_hours: [type: :decimal, null: true]
+]
+defoperation team_report(scope, _args),
+  allow: true,
+  transaction: false,
+  description: "Counts visible tickets and averages their service targets by team.",
+  returns: {:array, {:map, @team}} do
+  {:ok, Helpdesk.Reports.by_team(scope)}
+end</pre>
+  <p><code>returns:</code> describes each row of the report. Roost checks the result and both clients get the same description. For a report used only in Elixir, calling <code>Helpdesk.Reports.by_team(scope)</code> directly is enough.</p>
+  <p>To group calls without declaring an operation, use the domain’s <code>transact</code>. An <code>{:error, _}</code> undoes them all:</p>
+<pre class="ex">Support.transact(fn -&gt;
+  with {:ok, _} &lt;- Support.close_ticket(scope, first),
+       do: Support.close_ticket(scope, second)
+end)</pre>
+
+  <h3 id="assign">A longer one: assigning a ticket</h3>
+  <p>Assigning a ticket has more to respect. A representative may have at most ten open tickets. Two people must not assign the same ticket. And the representative should get a message. All of it has to happen, or none. It is an admin’s job: no permit names <code>:assign_ticket</code>, so only <code>permit :all</code> covers it.</p>
+  <p><strong>Step 1: check the limit.</strong> Between counting the tickets and adding one, somebody else could add another. So begin by writing to the representative, which makes everyone else who assigns to them wait:</p>
+<pre class="ex" data-from="lib/helpdesk/support/representative.ex">permit :hold_representative, actor.role == :admin</pre>
+<pre class="ex" data-from="lib/helpdesk/support.ex">update :hold_representative, Representative, where: active?, set: [updated_at: now()]
+
+defoperation assign_ticket(scope, tickets, args),
+  on: Ticket,
+  allow: true,
+  args: [representative_id: :uuid, expected_version: :integer] do
+  with {:ok, rep} &lt;- hold_representative(scope, args.representative_id),
+       :ok &lt;- below_capacity(rep),
+       # ... steps 2 and 3</pre>
+  <p>The new time in <code>updated_at</code> does not matter. What matters is that a database lets only one transaction at a time change a row. A second call for the same representative waits here until the first has committed, and then counts correctly. The <code>where:</code> also refuses a representative who is no longer active.</p>
+  <p>The count must include tickets the caller cannot see, or the limit would be wrong. So it is a plain <code>Repo</code> call, which checks no rules:</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex"># Trusted: every live open ticket of this rep, seen or not.
+defp below_capacity(rep) do
+  open =
+    from t in Ticket,
+      where: t.tenant_id == ^rep.tenant_id and t.representative_id == ^rep.id,
+      where: t.status == :open and is_nil(t.deleted_at)
+
+  if Repo.aggregate(open, :count, trusted: true) &lt; 10, do: :ok, else: {:error, :representative_overloaded}
+end</pre>
+  <p>Code that skips the rules is called <strong>trusted</strong>. <code>trusted: true</code> says you meant it; <a href="#strict">chapter 6</a> shows how tests catch the ones you did not mean.</p>
+  <p><strong>Step 2: assign it,</strong> if it is still open, still free, and still the version the caller saw:</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">{:ok, ticket} &lt;-
+  Roost.update(tickets,
+    where: expr(status == :open and is_nil(representative_id) and version == ^args.expected_version),
+    set: [representative_id: rep.id, version: expr(version + 1)]
+  ),</pre>
+  <p>If the ticket has changed since, no row matches, the result is an error, and the operation ends.</p>
+  <p><strong>Step 3: record it and send the message.</strong></p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">{:ok, _} &lt;-
+  Repo.insert(%AuditEntry{
+    tenant_id: ticket.tenant_id,
+    ticket_id: ticket.id,
+    actor_id: scope.actor.id,
+    event: "assigned"
+  }),
+{:ok, _} &lt;- Oban.insert(NotifyAssignee.new(%{ticket_id: ticket.id, tenant_id: ticket.tenant_id})) do
+    {:ok, ticket}
+  end
+end</pre>
+  <p><a href="https://hexdocs.pm/oban">Oban</a> keeps its background jobs in the same database. So the job is one more row in the transaction, and if anything fails, no message goes out.</p>
+  <p>You rarely need step 1. A declared write checks and changes in one statement. Make others wait only when you must read, decide, and then write. Two notes on databases:</p>
+  <ul>
+    <li><strong>On SQLite,</strong> only one transaction can write at a time. Set <code>default_transaction_mode: :immediate</code> on the Repo, as the example does. Then a transaction that reads first and writes later waits for its turn at the start, and does not fail halfway.</li>
+    <li><strong>On PostgreSQL,</strong> a read can hold a row without writing to it: <code>get_ticket(scope, id, lock: true)</code>. For workers that take the next job, <code>lock: :skip_locked</code> passes over rows somebody else holds. On SQLite both raise.</li>
+  </ul>
+
+  <h3 id="events">Events after the commit</h3>
+  <p>Other parts of the application may want to know that a ticket changed, such as an open page. List the modules to tell in <code>notify:</code> on the domain. A declared write sends one event if it matched any rows. A successful <code>defoperation</code> sends its own event, even if it only read data. Events wait for the outer commit. A rollback drops them. With <code>transaction: false</code> and no surrounding transaction, the event goes out when the body succeeds.</p>
+<pre class="ex" data-from="lib/helpdesk/broadcasts.ex">defmodule Helpdesk.Broadcasts do
+  # A topic is not a scope: send no ids and no fields,
+  # and let each subscriber re-read through its own scope.
+  def handle_event(%Roost.Event{operation: :close_ticket, tenant: tenant}) do
+    Phoenix.PubSub.broadcast(Helpdesk.PubSub, "tickets:#{tenant}", :tickets_changed)
+  end
+
+  def handle_event(_event), do: :ok
+end</pre>
+  <ul>
+    <li><strong>If a handler fails,</strong> that is logged. The write stands, and the other handlers still run.</li>
+    <li><strong>Events are kept in memory,</strong> so a crash can lose one. When that matters, insert a job, as above.</li>
+    <li><strong>Group calls with <code>Support.transact</code>.</strong> It also takes an <code>Ecto.Multi</code>. Helpdesk adds <code>use Roost.Transaction</code> after <code>use Ecto.Repo</code>, so <code>Repo.transact</code> works too. Events and <code>Repo.after_commit(fn -&gt; … end)</code> callbacks wait for the outer commit. A rollback drops both.</li>
+  </ul>
+
+  <h3 id="custom-arguments">More kinds of arguments</h3>
+  <p>The last two forms are again ones the help desk does not need. The arguments of a <code>defoperation</code> can also be a choice, an object, or a value that may be cleared:</p>
+<pre class="ex">defoperation edit_profile(scope, args),
+  allow: true,
+  args: [
+    note: [type: :string, null: true],
+    visibility: {:one_of, [:private, :public]},
+    address: {:map, [city: [type: :string, required: true], street: :string]}
+  ] do
+  Profiles.edit(scope, args)
+end</pre>
+  <ul>
+    <li><strong><code>null: true</code></strong> tells “clear it” from “leave it alone”. If the caller sent <code>nil</code>, <code>args</code> has the key <code>:note</code>. If they sent nothing, it does not. An ordinary argument always has a key. Omitting it gives the default or <code>nil</code>. Sending <code>nil</code> explicitly overrides a default.</li>
+    <li><strong><code>{:one_of, atoms}</code></strong> takes one of these atoms, or its name as text, and gives the body the atom.</li>
+    <li><strong><code>{:map, fields}</code></strong> is an object with these fields and no others, each checked like an argument.</li>
+  </ul>
+
+  <h3 id="steps">Work that commits in steps</h3>
+  <p>Some work should not be one transaction, for example when it calls a slow service first. With <code>transaction: false</code> the body opens the transactions it needs:</p>
+<pre class="ex">defoperation import_file(scope, args), allow: actor.operator?, transaction: false, args: [path: :string] do
+  with {:ok, rows} &lt;- Files.read(args.path),
+       {:ok, count} &lt;- transact(fn -&gt; store(scope, rows) end),
+       do: {:ok, count}
+end</pre>
+  <p><code>allow:</code> and <code>args:</code> are checked as before. But an <code>{:error, _}</code> no longer undoes what the body has already committed.</p>
+
+  <h2 id="why">6. Asking why, and checking rules</h2>
+  <h3 id="can">Should this button show?</h3>
+  <p>Load the answer with the rows. It takes one query, however many rows there are:</p>
+<pre class="ex">tickets = Support.list_tickets(scope, load: [can: [:close_ticket]])
+Enum.map(tickets, &amp; &amp;1.can.close_ticket)
+
+Support.can?(scope, :close_ticket, ticket)      # for one row</pre>
+  <p>The answer covers the rule and the operation’s <code>where:</code>. It is true at this moment, and the write checks again. Two things cannot be asked: a <code>create</code>, which has no row yet, and a write whose <code>where:</code> reads arguments. There, try the write and handle the error.</p>
+  <h3 id="explain">Why was Bob refused?</h3>
+<pre class="ex">Roost.explain(Support, bob, :close_ticket, id)</pre>
+  <p>The result is a struct that says how each rule turned out. Here is what it holds for three people and Ann’s open ticket. Bob is refused because no <code>permit</code> matches:</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Rule or condition</th><th>For Bob</th><th>For Dee</th><th>For Ann</th></tr></thead>
+    <tbody>
+      <tr><td>May they read the ticket?</td><td>no</td><td>yes</td><td>yes</td></tr>
+      <tr><td><code>permit :all, actor.role == :admin</code></td><td>does not match</td><td>does not match</td><td>does not match</td></tr>
+      <tr><td><code>permit [:close_ticket, :raise_priority], mine?</code></td><td>does not match</td><td>does not match</td><td><strong>matches</strong></td></tr>
+      <tr><td><code>forbid :all, not is_nil(deleted_at)</code></td><td>does not block</td><td>does not block</td><td>does not block</td></tr>
+      <tr><td><code>from: :open</code></td><td>holds</td><td>holds</td><td>holds</td></tr>
+      <tr><td><strong>Allowed</strong></td><td><span class="badge deny">no</span></td><td><span class="badge deny">no</span></td><td><span class="badge allow">yes</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>It describes rows the person cannot see, so keep it in tests and development.</p>
+  <h3 id="all-rules">What are all the rules?</h3>
+<pre>$ mix roost.rules Helpdesk.Support.Ticket
+
+Helpdesk.Support.Ticket
+read              actor.role == :admin or representative.team == actor.team
+close_ticket      actor.role == :admin or mine?
+raise_priority    actor.role == :admin or mine?
+all               actor.role == :admin
+forbid :all       not is_nil(deleted_at)
+hide              internal_notes unless actor.role == :admin
+predicate         mine? = representative_id == actor.id
+predicate         overdue? = status == :open and inserted_at &lt; ago(sla_hours, :hour)</pre>
+  <p>Give it a domain to list the operations. Run <code>mix roost.rules --check</code> before you merge: it fails when a rule names an ability no operation has, such as a typo, and when nobody may run an operation.</p>
+  <h3 id="strict">Did a read skip the rules?</h3>
+  <p>A plain <code>Repo</code> call checks nothing, so a forgotten one can leak rows. One line in the Repo makes your tests notice:</p>
+<pre class="ex" data-from="lib/helpdesk/repo.ex">defmodule Helpdesk.Repo do
+  # ... use Ecto.Repo, as in any application
+  use Roost.Strict, enabled: Mix.env() == :test
+end</pre>
+  <p>A <code>Repo</code> query on a schema with a tenant, a rule or a hidden column now raises, unless it says <code>trusted: true</code>, as the count in <code>assign_ticket</code> does. This sees queries only, not a <code>Repo.insert</code>, <code>update</code> or <code>delete</code> of a struct. So it helps you find mistakes, but does not protect data by itself.</p>
+
+  <h2 id="surfaces">7. Forms, an API, agents and migrations</h2>
+  <p>Roost can describe your schemas and domains as data. Forms, APIs, agent tools and migrations are made from that description, so you do not write the same facts again.</p>
+  <h3 id="forms">Forms</h3>
+  <p><code>Support.changeset</code> gives the changeset of an operation, for an empty form. When the input is invalid, the operation returns one with the errors:</p>
+<pre class="ex">form = to_form(Support.changeset(:open_ticket, scope))
+
+case Support.open_ticket(scope, params) do
+  {:ok, %Ticket{} = ticket} -&gt; {:noreply, stream_insert(socket, :tickets, ticket)}
+  {:error, %Ecto.Changeset{} = changeset} -&gt; {:noreply, assign(socket, form: to_form(changeset))}
+  {:error, :not_allowed} -&gt; {:noreply, put_flash(socket, :error, "You cannot open tickets.")}
+end</pre>
+  <p>Try leaving the source id out of an import and giving it a one-letter subject. Both errors appear on one form. The subject is a ticket field. The source id is an argument that <code>set: [id: arg.source_id]</code> uses to assign the ticket id.</p>
+<pre class="ex">form = Support.changeset(:import_ticket, admin, %{"subject" =&gt; "x"})
+Keyword.keys(form.errors) |&gt; Enum.sort()
+# [:source_id, :subject]</pre>
+  <p>For the <a href="#search">search box</a> use the same function and name the form.</p>
+<pre class="ex">to_form(Support.changeset(:search_tickets, scope, params), as: :search)</pre>
+
+  <h3 id="api">An HTTP API</h3>
+  <p>Add <a href="https://hexdocs.pm/roost_json_api/0.1.0/"><code>{:roost_json_api, "~&gt; 0.1.0"}</code></a> to your dependencies and run <code>mix deps.get</code>.</p>
+  <p>The package <code>roost_json_api</code> serves a domain over HTTP. It follows <a href="https://jsonapi.org">JSON:API</a>, a standard format for such APIs, and writes the OpenAPI document that describes yours. Nothing is served until you list it, and the rules apply as they do everywhere else.</p>
+<pre class="ex" data-from="lib/helpdesk_web/api.ex">defmodule HelpdeskWeb.Api do
+  use Roost.JsonApi, domain: Helpdesk.Support, scope: fn conn -&gt; conn.assigns.current_scope end
+
+  index :list_tickets,
+    fields: [:id, :subject, :status, :priority, :overdue?],
+    filter: [:status, :priority, :overdue?],
+    sort: [:priority, :subject],
+    max_page_size: 100
+
+  index :search_tickets, route: "/search", fields: [:id, :subject, :status], filter: [:status]
+  patch :close_ticket, route: "/:id/close", fields: [:id, :status, :closed_at]
+  post :open_ticket, fields: [:id, :subject, :status, :priority, :assignee_label]
+  route :get, "/reports/teams", :team_report
+end</pre>
+  <p>The <code>scope:</code> function reads the scope a sign-in plug put on the connection. Try <code>GET /tickets/search?<wbr>filter[text]=PRINT&amp;<wbr>filter[status]=open</code>. The search takes <code>text</code> from its arguments and <code>status</code> from the list of allowed filters.</p>
+  <p>A page cursor carries the sort values and the primary key. Include the sort fields in <code>fields:</code>, even when the order comes from the read. JSON:API includes the id automatically. A list tool must name the id too.</p>
+  <p>The response to <code>POST /tickets</code> includes <code>assignee_label</code> because <code>open_ticket</code> loads it in <code>@card</code>. The API uses the result of the write without reading the ticket again.</p>
+  <p>The report at <code>/reports/teams</code> returns the list itself as <code>application/json</code>. Tickets and error documents use <code>application/vnd.api+json</code>.</p>
+
+  <h3 id="mcp">Tools for agents</h3>
+  <p>Add <a href="https://hexdocs.pm/roost_mcp/0.1.0/"><code>{:roost_mcp, "~&gt; 0.1.0"}</code></a> to your dependencies and run <code>mix deps.get</code>.</p>
+  <p>Suppose an assistant in the help desk may only search. Give it one tool, three fields and at most five results at a time. The <code>roost_mcp</code> package can do this inside the application.</p>
+<pre class="ex" data-from="lib/helpdesk/finder.ex">defmodule Helpdesk.Finder do
+  use Roost.Mcp, domain: Helpdesk.Support
+
+  tool :search_tickets, fields: [:id, :subject, :status], max_page_size: 5
+end</pre>
+<pre class="ex">Helpdesk.Finder.tools(ann)
+Helpdesk.Finder.call_tool("search_tickets", %{"text" =&gt; "PRINT"}, ann)</pre>
+  <p>The application supplies Ann’s scope. The model supplies the search text. To serve tools over the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>, add <code>scope:</code> and mount the Plug behind your sign-in.</p>
+<pre class="ex" data-from="lib/helpdesk_web/tools.ex">defmodule HelpdeskWeb.Tools do
+  use Roost.Mcp, domain: Helpdesk.Support, scope: fn conn -&gt; conn.assigns.current_scope end, name: "Helpdesk"
+
+  tool :list_tickets,
+    fields: [:id, :subject, :status, :priority, :overdue?],
+    filter: [:status, :priority],
+    sort: [:subject]
+
+  tool :search_tickets, fields: [:id, :subject, :status], filter: [:status]
+  tool :team_report, read_only: true, open_world: false
+  tool :open_ticket, fields: [:id, :subject, :status]
+  tool :close_ticket, fields: [:id, :status, :closed_at], idempotent: true
+  tool :escalate_ticket, fields: [:id, :priority, :assignee_label], open_world: false
+end</pre>
+  <p>The tool can return <code>assignee_label</code> because <a href="#custom"><code>escalate_ticket</code></a> declares it in <code>@card</code>. If you leave it out of the load, the tool fails to compile. The same check applies to an HTTP route.</p>
+  <p>An agent chooses a tool by its description, so write one where the operation is. <code>description:</code> works on an operation, an argument and a field. It also shows up in the function’s documentation and the OpenAPI document:</p>
+<pre class="ex" data-from="lib/helpdesk/support.ex">create :open_ticket, Ticket, accept: [:subject, :priority], load: @card, description: "Opens a ticket."</pre>
+  <p>Mark a write <code>idempotent: true</code> only when calling it again has no further effect. Closing a ticket checks that it is open. Raising its priority could raise it twice.</p>
+  <h3 id="migrations">Migrations</h3>
+  <p>The schema already says most of what a table needs: <code>required: true</code>, a <code>belongs_to</code> and <code>tenant:</code> become part of the migration. Below the <code>schema</code> block, add the indexes. The help desk has one:</p>
+<pre class="ex" data-from="lib/helpdesk/support/ticket.ex">index :status</pre>
+  <p>To allow each value only once, write <code>unique</code>. In <code>Representative</code> this would give a tenant only one person of each name, and a second one would get an error on that field:</p>
+<pre class="ex">unique :name</pre>
+  <p>Then compare the schemas with the database:</p>
+<pre>$ mix roost.gen.migration add_names        # writes priv/repo/migrations/..._add_names.exs
+$ mix roost.gen.migration --check          # for CI: fails when something is missing</pre>
+  <p>It only adds. A column that no schema has is mentioned, never dropped, and a rename is yours to write.</p>
+  <h3 id="manifest">Something of your own</h3>
+  <p>To build a form generator or a client, start with one operation. Here is where the search box gets its limit of 80 characters.</p>
+<pre class="ex">op = Roost.Manifest.operation!(Helpdesk.Support, :search_tickets)
+schema = Roost.Json.input(op)
+schema["properties"]["text"]["maxLength"]
+# 80</pre>
+  <p><code>Roost.manifest(Helpdesk.Support)</code> gives the whole domain. The adapters use the same information and add the fields, filters and paging options they expose.</p>
+
+  <h2 id="adopt">8. Adopting it in an Ecto app</h2>
+  <p>You can move one schema and one function at a time. The tables, migrations and structs stay. Add the dependency as in <a href="#start">Before you start</a>, and then:</p>
+  <ol class="steps">
+    <li><strong>Turn your scope into a Roost scope.</strong> Phoenix generates a scope that holds the signed-in user. <code>actor: :user</code> says that this field is the actor. Add <code>:now</code> if any expression uses <code>now()</code> or <code>ago</code>. A rule that reads <code>actor.id</code> needs an actor, so send signed-out visitors away before you call a domain.
+<pre class="ex">defmodule MyApp.Accounts.Scope do
+  use Roost.Scope, actor: :user
+  defstruct [:user, :now]
+end</pre></li>
+    <li><strong>Change one line in one schema, and add its rules.</strong> Keep your keys, associations and changeset functions. <code>id: :id</code> says the table has integer keys.
+<pre class="ex">defmodule MyApp.Blog.Post do
+  use Roost.Schema, id: :id          # was: use Ecto.Schema
+
+  schema "posts" do
+    field :title, :string
+    field :published, :boolean, default: false
+    field :user_id, :id
+    timestamps()
+
+    predicate :mine?, user_id == actor.id
+  end
+
+  permit :read, published or mine?
+  permit :publish_post, mine?
+end</pre></li>
+    <li><strong>Move one read, then one write.</strong> Your context can become the domain. Its other functions keep calling the Repo.
+<pre class="ex">defmodule MyApp.Blog do
+  use Roost.Domain, repo: MyApp.Repo
+
+  read :list_posts, MyApp.Blog.Post
+  update :publish_post, MyApp.Blog.Post, where: not published, set: [published: true]
+end</pre></li>
+    <li><strong>Compare before you delete.</strong> Run the old function and the new one on the same test data: an owner, someone else, another tenant, a missing id. Compare the fields too, not only the ids, or you will miss a hidden one.</li>
+    <li><strong>Turn on <a href="#strict">strict mode</a></strong> in tests, and mark the <code>Repo</code> reads you meant with <code>trusted: true</code>.</li>
+  </ol>
+  <p>When a rule or a load follows a relationship, move the related schema at the same time. It needs a <code>:read</code> rule of its own.</p>
+
+  <h2 id="reference">9. Reference</h2>
+  <h3 id="cases">Cases worth knowing</h3>
+  <div class="wrap"><table>
+    <thead><tr><th>Case</th><th>Rule</th><th>Who and what</th><th>Result</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1. Another tenant</strong></td><td><code>permit :all, actor.role == :admin</code></td><td>An admin of tenant A, a row of tenant B</td><td><span class="badge deny">Denied</span></td><td>The tenant test is part of every statement, whatever the permits say.</td></tr>
+      <tr><td><strong>2. No tenant in the scope</strong></td><td>as above</td><td><code>scope.tenant</code> is nil</td><td><span class="badge deny">Denied</span></td><td>A missing tenant matches nothing. If the scope declares it <code>required:</code>, the call raises.</td></tr>
+      <tr><td><strong>3. Missing on both sides</strong></td><td><code>permit :read, representative.team == actor.team</code></td><td>A person with no team, an unassigned ticket</td><td><span class="badge deny">Denied</span></td><td>Two missing values are not equal.</td></tr>
+      <tr><td><strong>4. Permit and forbid</strong></td><td><code>permit :all, actor.role == :admin</code><br /><code>forbid :all, actor.suspended</code></td><td>A suspended admin</td><td><span class="badge deny">Denied</span></td><td>A forbid wins, in any order.</td></tr>
+      <tr><td><strong>5. <code>!=</code> and a missing value</strong></td><td>a filter, <code>representative.team != "billing"</code></td><td>An unassigned ticket</td><td><span class="badge deny">No match</span></td><td>“Another team” needs a team. Write <code>not (representative.team == "billing")</code> to include it.</td></tr>
+      <tr><td><strong>6. Forbid and a missing value</strong></td><td><code>forbid :all, score &lt; 0</code></td><td>A row with no score</td><td><span class="badge allow">Not forbidden</span></td><td>With no score there is nothing to compare. Write <code>forbid :all, not (score &gt;= 0)</code> to catch it.</td></tr>
+      <tr><td><strong>7. A foreign key into another tenant</strong></td><td><code>permit :read, representative.team == actor.team</code></td><td>A ticket whose representative is in tenant B, with the same team name</td><td><span class="badge deny">Denied</span></td><td>A rule follows relationships only inside the tenant.</td></tr>
+      <tr><td><strong>8. A key the actor lacks</strong></td><td><code>forbid :all, actor.suspended</code></td><td>An actor with no <code>suspended</code> key</td><td><span class="badge deny">Raises</span></td><td>That is a bug in how the scope is built, not a missing value.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="text">Searching text</h3>
+<pre class="ex">Support.list_tickets(scope, where: expr(contains(lower(subject), lower(^text))))</pre>
+  <p><code>contains</code> looks for the exact letters, and <code>%</code> is only a percent sign. <code>lower</code> on both sides ignores case. SQLite lowers A to Z, PostgreSQL the letters of its locale.</p>
+
+  <h3 id="numbers">Numbers in rules and pages</h3>
+  <p><code>/</code> gives a float, and <code>nil</code> when the divisor is zero. A ratio of counts such as <code>percent_open</code> can decide a permission or order a page.</p>
+  <p>A <code>sum</code> or <code>avg</code> over floats or decimals cannot. Adding the same numbers in another order can change the last digits, so a row could appear on two pages. You can still load one, and filter or sort an unpaged list by a float one. <a href="https://hexdocs.pm/roost/0.4.0/expressions.html">Expressions</a> has the full table of types.</p>
+
+  <h3 id="limits">Limits</h3>
+  <ul>
+    <li><strong>Versioning.</strong> Use <code>~&gt; 0.4.0</code> to take patch releases. A new minor release can change the API.</li>
+    <li><strong>PostgreSQL and SQLite.</strong> <code>lock:</code> needs PostgreSQL, because SQLite has no row locks. MySQL is not supported.</li>
+    <li><strong>A limit over several rows needs calls to wait for each other,</strong> like the ten open tickets. <code>ensure:</code> does not stop two calls at the same moment.</li>
+    <li><strong>A permission check on a row is a query,</strong> unless the scope alone decides it.</li>
+    <li><strong>A filter on a hidden field is not an error.</strong> It sees <code>nil</code>, so <code>is_nil(internal_notes)</code> matches every ticket for Ann.</li>
+    <li><strong>A write covers one schema.</strong> A changeset that also changes an association is refused. Write each related row through its own operation. Change embedded values in a <code>defoperation</code>.</li>
+    <li><strong>Updates do not load the row first.</strong> A check that depends on its current state belongs in <code>where:</code>, <code>ensure:</code> or a <code>defoperation</code>.</li>
+    <li><strong>Case-insensitive columns.</strong> Ecto calls a PostgreSQL <code>citext</code> column a string, and a Roost comparison on it can be case-sensitive. Use <code>Repo.get_by(Roost.query(scope, User), email: email)</code>.</li>
+    <li><strong>Generated migrations only add,</strong> and are yours to read first. On SQLite, which cannot alter a column, a difference is reported.</li>
+  </ul>
+
+  <h3 id="further">Further reading</h3>
+  <ul>
+    <li><a href="https://hexdocs.pm/roost/0.4.0/usage-rules.html">Usage rules</a>: every form and the common mistakes in one short file.</li>
+    <li><a href="https://hexdocs.pm/roost/0.4.0/architecture.html#calls-at-the-same-time">Calls at the same time</a>: what happens when two writes meet, and what to do about a deadlock.</li>
+    <li><a href="https://hexdocs.pm/roost/0.4.0/aggregate-performance.html">Aggregates and speed</a>: which indexes to add, and measurements.</li>
+  </ul>
+
+  <h2 id="compare">10. Next to plain Ecto</h2>
+  <p>Here is what you write in each case. The database does the same work.</p>
+  <div class="wrap"><table>
+    <thead><tr><th>To do this</th><th>In plain Ecto</th><th>With Roost</th></tr></thead>
+    <tbody>
+      <tr><td>Keep tenants apart</td><td>A <code>where</code> in every query</td><td><code>tenant: :tenant_id</code>, once per schema</td></tr>
+      <tr><td>Decide who may do what</td><td>A query for lists, and the same condition again as a function for one row</td><td>A <code>permit</code>, once</td></tr>
+      <tr><td>Count related rows</td><td>A grouped subquery in each query that needs the number</td><td>A <code>derive</code>, then <code>load:</code></td></tr>
+      <tr><td>Check input</td><td>A changeset function</td><td>Limits on the field, and <code>accept:</code></td></tr>
+      <tr><td>Change a row only in the right state</td><td><code>Repo.update_all</code> with the conditions written out</td><td><code>transition</code>, or <code>update</code> with <code>where:</code></td></tr>
+      <tr><td>Write to several tables</td><td><code>Repo.transact</code> or <code>Ecto.Multi</code></td><td><code>defoperation</code>, with the same Ecto calls inside</td></tr>
+      <tr><td>Offer an API</td><td>A controller for each route, and the OpenAPI document by hand</td><td>One line for each operation</td></tr>
+    </tbody>
+  </table></div>
+  <p>The page <a href="comparison.html">Roost next to Ash and Ecto</a> shows these tasks and more with the code side by side. If you come from Ash, it also has <a href="comparison.html#from-ash">a guide to moving</a>.</p>
+
+  <footer>Roost 0.4.0 · <a href="https://hexdocs.pm/roost/0.4.0/">Documentation</a> · <a href="https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/support.ex">Helpdesk source</a> · <a href="https://hex.pm/packages/roost">Hex</a></footer>
+</main>
+
+<script>
+(function () {
+  var KEYWORDS = ['predicate','defoperation','permit','forbid','hide','defmodule','def','defp','do','end','fn','use','alias','import','require','with','case','if','else','and','or','not','in','when','true','false','nil','for','from'];
+  var RE = /(#[^\n]*)|("(?:\\.|[^"\\])*")|(:[a-zA-Z_*][a-zA-Z0-9_?!]*|\b[a-z_][a-zA-Z0-9_?!]*:(?!:))|(\b[A-Z][a-zA-Z0-9_]*(?:\.[A-Z][a-zA-Z0-9_]*)*)|(\b[a-z_][a-zA-Z0-9_?!]*)/g;
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function span(cls, text) { return '<span class="tok-' + cls + '">' + esc(text) + '</span>'; }
+  function paint(code) {
+    var out = '', last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(code)) !== null) {
+      out += esc(code.slice(last, m.index));
+      if (m[1]) out += span('comment', m[1]);
+      else if (m[2]) out += span('string', m[2]);
+      else if (m[3]) out += span('atom', m[3]);
+      else if (m[4]) out += span('module', m[4]);
+      else out += KEYWORDS.indexOf(m[5]) >= 0 ? span('keyword', m[5]) : esc(m[5]);
+      last = RE.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  document.querySelectorAll('pre.ex').forEach(function (pre) { pre.innerHTML = paint(pre.textContent); });
+
+  // The opening: one domain, and a panel for each thing that comes from it.
+  var tabs = document.querySelectorAll('[data-tab]');
+  function open(name) {
+    tabs.forEach(function (t) { var on = t.dataset.tab === name; t.setAttribute('aria-selected', String(on)); t.setAttribute('aria-pressed', String(on)); });
+    document.querySelectorAll('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { open(t.dataset.tab); }); });
+  open('call');
+  document.body.classList.add('interactive');
+
+  // Four people and one ticket: each answer names the lines of the schema that decide it.
+  // examples/helpdesk/test/helpdesk/tutorial_test.exs checks these results.
+  var ADMIN = 'permit :all', TEAM = 'permit :read', MINE = 'permit [:close_ticket', HIDE = 'hide :internal_notes', FACT = 'predicate :mine?';
+  var billing = '["Invoice is wrong", "Low and late",\n "Old and closed", "Printer on fire"]';
+  var closed = '{:ok, %Ticket{\n  subject: "Printer on fire",\n  status: :closed\n}}';
+  var answers = {
+    get: {
+      call: 'Support.get_ticket(WHO, id)',
+      admin: ['{:ok, %Ticket{\n  subject: "Printer on fire",\n  internal_notes: "vip customer"\n}}', 'Admins may do everything, and the notes are for them.', [ADMIN, HIDE]],
+      ann: ['{:ok, %Ticket{\n  subject: "Printer on fire",\n  internal_notes: nil\n}}', 'The ticket belongs to Ann’s team, so it opens. The notes are for admins, so they read as nil.', [TEAM, HIDE]],
+      dee: ['{:ok, %Ticket{\n  subject: "Printer on fire",\n  internal_notes: nil\n}}', 'Dee is on Ann’s team, and the whole team may read its tickets. The notes stay hidden.', [TEAM, HIDE]],
+      bob: ['{:error, :not_found}', 'Bob is on another team, so no permit matches. A ticket that does not exist gives the same answer.', [TEAM]]
+    },
+    list: {
+      call: 'Support.list_tickets(WHO, order_by: [:subject])\n|> Enum.map(& &1.subject)',
+      admin: ['["App crashes", "Invoice is wrong",\n "Low and late", "Old and closed",\n "Orphan", "Printer on fire"]', 'An admin gets every ticket, also the one nobody is assigned to.', [ADMIN]],
+      ann: [billing, 'The same call returns the Billing team’s tickets. The rule is in the query, so there is nothing to filter afterwards.', [TEAM]],
+      dee: [billing, 'Dee has no tickets, but may read the team’s.', [TEAM]],
+      bob: ['["App crashes"]', 'The Tech team has one ticket.', [TEAM]]
+    },
+    close: {
+      call: 'Support.close_ticket(WHO, id)',
+      admin: [closed, 'Admins may do everything.', [ADMIN]],
+      ann: [closed, 'The ticket is assigned to Ann, so mine? holds.', [MINE, FACT]],
+      dee: ['{:error, :not_allowed}', 'Dee can read this ticket but it is not Dee’s to close. Since Dee can see it, the answer can say so.', [MINE, FACT]],
+      bob: ['{:error, :not_found}', 'Bob cannot close it, and cannot see it either. The answer does not give away that it exists.', [TEAM, MINE]]
+    }
+  };
+  var who = 'ann', ask = 'get', heroCode = document.getElementById('hero');
+  heroCode.innerHTML = heroCode.innerHTML.split('\n').map(function (l) { return '<span class="ln">' + (l || ' ') + '</span>'; }).join('');
+  function show() {
+    var a = answers[ask][who];
+    document.getElementById('call').textContent = answers[ask].call.replace('WHO', who);
+    document.getElementById('result').innerHTML = paint(a[0]);
+    document.getElementById('because').textContent = a[1];
+    heroCode.querySelectorAll('.ln').forEach(function (l) {
+      l.classList.toggle('on', a[2].some(function (k) { return l.textContent.trim().indexOf(k) === 0; }));
+    });
+    document.querySelectorAll('[data-who]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.who === who)); });
+    document.querySelectorAll('[data-ask]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.ask === ask)); });
+  }
+  document.querySelectorAll('[data-who]').forEach(function (b) { b.addEventListener('click', function () { who = b.dataset.who; show(); }); });
+  document.querySelectorAll('[data-ask]').forEach(function (b) { b.addEventListener('click', function () { ask = b.dataset.ask; show(); }); });
+  show();
+})();
+</script>
+</body>
+</html>
