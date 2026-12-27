@@ -4,8 +4,8 @@ The domain from [docs/tutorial.html](../../docs/tutorial.html), as a separate Mi
 In the repository it uses the local packages. To run it with the published packages, unpack the example first.
 
 ```sh
-mix hex.package fetch roost 0.4.0 --unpack --output roost-0.4.0
-cd roost-0.4.0/examples/helpdesk
+mix hex.package fetch roost 0.4.1 --unpack --output roost-0.4.1
+cd roost-0.4.1/examples/helpdesk
 ```
 
 It runs on SQLite, so there is no server to set up. The same code runs on PostgreSQL. Oban's job table lives in the

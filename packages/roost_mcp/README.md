@@ -1,6 +1,6 @@
 # Roost MCP
 
-Offer operations of a [Roost](https://hexdocs.pm/roost/0.4.0/) domain to a local assistant or serve
+Offer operations of a [Roost](https://hexdocs.pm/roost/0.4.1/) domain to a local assistant or serve
 them over the [Model Context Protocol](https://modelcontextprotocol.io). You choose which operations
 and fields. Their names, descriptions, input and output schemas and hints come from the domain.
 
@@ -18,7 +18,7 @@ Helpdesk.Finder.call_tool("search_tickets", %{"text" => "printer"}, scope)
 
 The host supplies the scope on both calls. Pass the model's tool name and decoded arguments
 directly, with string keys. A name outside this list answers `:unknown`. No Plug or server is
-needed. [Helpdesk](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/finder.ex)
+needed. [Helpdesk](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/finder.ex)
 also shows how to translate the schemas into function descriptions for a model client.
 
 ## Over HTTP
@@ -81,7 +81,7 @@ It serves tools only: no resources, prompts, sessions or streams. It answers pro
 
 ## Installation
 
-Add these dependencies to `mix.exs` and run `mix deps.get`. The [Roost tutorial](https://hexdocs.pm/roost/0.4.0/guides/tutorial.html#surfaces) walks through the Helpdesk example.
+Add these dependencies to `mix.exs` and run `mix deps.get`. The [Roost tutorial](https://hexdocs.pm/roost/0.4.1/guides/tutorial.html#surfaces) walks through the Helpdesk example.
 
 ```elixir
 {:roost, "~> 0.4.0"},

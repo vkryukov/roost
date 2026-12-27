@@ -245,9 +245,9 @@ create index(:tickets, [:tenant_id, :representative_id])</pre>
 
   <h2 id="start">Before you start</h2>
   <p>This page builds a help desk one idea at a time. It assumes you have written an Ecto schema, a query and a changeset. Knowing Phoenix contexts helps. You do not need to know Ash.</p>
-  <p>The <a href="https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/support.ex">complete Helpdesk example</a> comes with Roost. It needs Elixir 1.18 or later. It uses SQLite, so there is no server to set up. In a new directory, run these commands to fetch the example and try it.</p>
-<pre>mix hex.package fetch roost 0.4.0 --unpack --output roost-0.4.0
-cd roost-0.4.0/examples/helpdesk
+  <p>The <a href="https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/support.ex">complete Helpdesk example</a> comes with Roost. It needs Elixir 1.18 or later. It uses SQLite, so there is no server to set up. In a new directory, run these commands to fetch the example and try it.</p>
+<pre>mix hex.package fetch roost 0.4.1 --unpack --output roost-0.4.1
+cd roost-0.4.1/examples/helpdesk
 mix deps.get
 mix test</pre>
   <p>Everything on this page works on PostgreSQL too, except where it says otherwise. To run the example there, use <code>ROOST_PG=1 mix test</code>.</p>
@@ -1057,7 +1057,7 @@ end</pre></li>
 
   <h3 id="numbers">Numbers in rules and pages</h3>
   <p><code>/</code> gives a float, and <code>nil</code> when the divisor is zero. A ratio of counts such as <code>percent_open</code> can decide a permission or order a page.</p>
-  <p>A <code>sum</code> or <code>avg</code> over floats or decimals cannot. Adding the same numbers in another order can change the last digits, so a row could appear on two pages. You can still load one, and filter or sort an unpaged list by a float one. <a href="https://hexdocs.pm/roost/0.4.0/expressions.html">Expressions</a> has the full table of types.</p>
+  <p>A <code>sum</code> or <code>avg</code> over floats or decimals cannot. Adding the same numbers in another order can change the last digits, so a row could appear on two pages. You can still load one, and filter or sort an unpaged list by a float one. <a href="https://hexdocs.pm/roost/0.4.1/expressions.html">Expressions</a> has the full table of types.</p>
 
   <h3 id="limits">Limits</h3>
   <ul>
@@ -1074,9 +1074,9 @@ end</pre></li>
 
   <h3 id="further">Further reading</h3>
   <ul>
-    <li><a href="https://hexdocs.pm/roost/0.4.0/usage-rules.html">Usage rules</a>: every form and the common mistakes in one short file.</li>
-    <li><a href="https://hexdocs.pm/roost/0.4.0/architecture.html#calls-at-the-same-time">Calls at the same time</a>: what happens when two writes meet, and what to do about a deadlock.</li>
-    <li><a href="https://hexdocs.pm/roost/0.4.0/aggregate-performance.html">Aggregates and speed</a>: which indexes to add, and measurements.</li>
+    <li><a href="https://hexdocs.pm/roost/0.4.1/usage-rules.html">Usage rules</a>: every form and the common mistakes in one short file.</li>
+    <li><a href="https://hexdocs.pm/roost/0.4.1/architecture.html#calls-at-the-same-time">Calls at the same time</a>: what happens when two writes meet, and what to do about a deadlock.</li>
+    <li><a href="https://hexdocs.pm/roost/0.4.1/aggregate-performance.html">Aggregates and speed</a>: which indexes to add, and measurements.</li>
   </ul>
 
   <h2 id="compare">10. Next to plain Ecto</h2>
@@ -1095,7 +1095,7 @@ end</pre></li>
   </table></div>
   <p>The page <a href="comparison.html">Roost next to Ash and Ecto</a> shows these tasks and more with the code side by side. If you come from Ash, it also has <a href="comparison.html#from-ash">a guide to moving</a>.</p>
 
-  <footer>Roost 0.4.0 · <a href="https://hexdocs.pm/roost/0.4.0/">Documentation</a> · <a href="https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/support.ex">Helpdesk source</a> · <a href="https://hex.pm/packages/roost">Hex</a></footer>
+  <footer>Roost 0.4.1 · <a href="https://hexdocs.pm/roost/0.4.1/">Documentation</a> · <a href="https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/support.ex">Helpdesk source</a> · <a href="https://hex.pm/packages/roost">Hex</a></footer>
 </main>
 
 <script>

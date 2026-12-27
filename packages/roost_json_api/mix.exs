@@ -43,7 +43,7 @@ defmodule RoostJsonApi.MixProject do
   defp package do
     [
       licenses: ["MIT"],
-      links: %{"Source" => @source_url, "Roost tutorial" => "https://hexdocs.pm/roost/0.4.0/guides/tutorial.html"},
+      links: %{"Source" => @source_url, "Roost tutorial" => "https://hexdocs.pm/roost/0.4.1/guides/tutorial.html"},
       files: ~w(lib .formatter.exs mix.exs README.md LICENSE)
     ]
   end

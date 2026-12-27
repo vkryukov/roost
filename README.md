@@ -3,7 +3,7 @@
 Declare your domain on Ecto, and derive the rest: functions, forms, SQL, an API, tools for agents, access rules
 and migrations. The idea comes from [Ash](https://ash-hq.org). Roost keeps it and leaves Ecto in charge.
 
-[Start the interactive tutorial](https://hexdocs.pm/roost/0.4.0/guides/tutorial.html) · [Compare Roost with Ash and Ecto](https://hexdocs.pm/roost/0.4.0/guides/comparison.html)
+[Start the interactive tutorial](https://hexdocs.pm/roost/0.4.1/guides/tutorial.html) · [Compare Roost with Ash and Ecto](https://hexdocs.pm/roost/0.4.1/guides/comparison.html)
 
 You say what your data is and what can be done with it:
 
@@ -52,10 +52,10 @@ And you get:
 | **Agent tools** | `tool :close_ticket, fields: [:id, :status]` offers the operation in the app or over MCP, as the person the agent works for |
 | **Migrations** | `mix roost.gen.migration add_tickets` writes what the schemas say and the database lacks |
 
-Try [one search end to end](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/test/helpdesk/events_api_test.exs).
+Try [one search end to end](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/test/helpdesk/events_api_test.exs).
 `Support.changeset(:search_tickets, scope, params)` validates the form. The published route takes
 `filter[text]=printer`. The agent tool takes `{"text":"printer"}`. All three use the same declaration.
-For a write that takes both fields and arguments, [one Phoenix form](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/test/helpdesk/permissions_forms_test.exs)
+For a write that takes both fields and arguments, [one Phoenix form](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/test/helpdesk/permissions_forms_test.exs)
 shows both sets of errors.
 
 The schema is an Ecto schema. The input is an Ecto changeset. Row conditions run in SQL.
@@ -87,12 +87,12 @@ Start with a function in your Phoenix context. Give Roost the decisions you woul
 
 | When you need to… | Write… |
 |---|---|
-| Show the same overdue flag you filter by | A `derive` on the [schema](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/support/ticket.ex) |
+| Show the same overdue flag you filter by | A `derive` on the [schema](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/support/ticket.ex) |
 | Search from a form, an HTTP client and an assistant | One `read` with `args:`. Each client gets the fields and operations you choose, including all fields in its page cursors |
-| Return the same card after opening a ticket and when visiting it later | One list of fields, shared by `create` and `read` as [`load: @card`](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/support.ex) |
-| Group the search results | [Ordinary Ecto](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/reports.ex) over the read with `only: :query` |
+| Return the same card after opening a ticket and when visiting it later | One list of fields, shared by `create` and `read` as [`load: @card`](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/support.ex) |
+| Group the search results | [Ordinary Ecto](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/reports.ex) over the read with `only: :query` |
 | Assign a ticket, record the reason and enqueue a job together | A function or `Ecto.Multi` in `transact`. Use `defoperation` when the workflow needs its own gate, inputs, result or event |
-| Offer a few operations to a model running in your app | A [short list of tools](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/finder.ex). Pass the caller's scope yourself |
+| Offer a few operations to a model running in your app | A [short list of tools](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/finder.ex). Pass the caller's scope yourself |
 
 Server code that already has everything it needs can stay a function. A report that needs
 its own route or tool can be a `defoperation` with `returns:` and `transaction: false`.
@@ -102,11 +102,11 @@ That choice leaves any commits to the body.
 
 | Read | For |
 |---|---|
-| [Tutorial](https://hexdocs.pm/roost/0.4.0/guides/tutorial.html) | The language, one idea at a time. Try the interactive examples or save the page for offline use |
-| [Next to Ash and Ecto](https://hexdocs.pm/roost/0.4.0/guides/comparison.html) | The same tasks written each way, and how to move from Ash |
+| [Tutorial](https://hexdocs.pm/roost/0.4.1/guides/tutorial.html) | The language, one idea at a time. Try the interactive examples or save the page for offline use |
+| [Next to Ash and Ecto](https://hexdocs.pm/roost/0.4.1/guides/comparison.html) | The same tasks written each way, and how to move from Ash |
 | [Usage rules](usage-rules.md) | Every form and the common mistakes in one short file. Coding agents should start here |
 | [Expressions](docs/expressions.md) | Which types may meet, and what may decide a rule or a page |
-| [Helpdesk](https://hexdocs.pm/roost/0.4.0/guides/tutorial.html#start) | A complete application on SQLite or PostgreSQL, with Oban, PubSub, JSON:API and agent tools |
+| [Helpdesk](https://hexdocs.pm/roost/0.4.1/guides/tutorial.html#start) | A complete application on SQLite or PostgreSQL, with Oban, PubSub, JSON:API and agent tools |
 | [JSON:API package](https://hexdocs.pm/roost_json_api/0.1.0/) | An HTTP surface over a domain, with an OpenAPI document |
 | [MCP package](https://hexdocs.pm/roost_mcp/0.1.0/) | A domain's operations as tools for agents |
 
@@ -120,11 +120,11 @@ That choice leaves any commits to the body.
 | Write to several tables? | `defoperation escalate_ticket(scope, tickets, args), on: Ticket, ...`. In the body `Roost.update(tickets, ...)` applies the rule, and the rest is ordinary code in the same transaction. |
 | Is this ticket eligible for a close button? | `load: [can: [:close_ticket]]` on the read, or `Support.can?(scope, :close_ticket, ticket)`. The write checks again. |
 | Count rows, or get one column? | List reads take `only: :count` or `only: :any?`. Both list and keyed reads take `only: :id` or `only: [:id, :subject]`. |
-| Group a search result in Ecto? | `{:ok, query} = Support.search_tickets(scope, params, only: :query)`. Use it in `from` as [Helpdesk does](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/reports.ex). |
+| Group a search result in Ecto? | `{:ok, query} = Support.search_tickets(scope, params, only: :query)`. Use it in `from` as [Helpdesk does](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/reports.ex). |
 | Search by a piece of text? | `Support.search_tickets(scope, text: "printer")` gives `{:ok, tickets}` or `{:error, changeset}`. The same `args:` give a form, an OpenAPI parameter and a tool input. |
 | Fill in the owner of a new row? | `set: [author_id: actor.id]` on the `create`, rather than accepting it. |
 | Insert or update? | `conflict: [:user_id, :name], replace: [:value]` on the `create`. |
-| Return a ticket ready to display? | Share `load: @card` across `read`, `create` and `defoperation`, as in [Helpdesk](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk/support.ex). The write loads the fields before commit. HTTP and MCP reuse that result. |
+| Return a ticket ready to display? | Share `load: @card` across `read`, `create` and `defoperation`, as in [Helpdesk](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk/support.ex). The write loads the fields before commit. HTTP and MCP reuse that result. |
 | Was the import a retry? | `conflict: [:id], returns: :outcome` gives `{:written, row}` or `{:kept, row}` inside `{:ok, …}`. A conditional replacement also counts as a write. The tag can reveal an existing row even when hidden. |
 | Read a row and then write it safely? | `Support.get_ticket(scope, id, lock: true)` in a transaction, on PostgreSQL. |
 | Let others see a row for one purpose? | `read :assignable, Ticket, ability: :reassign`, with a permit of its own. `:read` stays with its owners. |
@@ -135,7 +135,7 @@ That choice leaves any commits to the body.
 | Load only some related rows? | With `require Roost.Query, as: Q`, pass `load: [tickets: Q.where(Ticket, status == :open)]`. |
 | Catch a read that skips the rules? | `use Roost.Strict, enabled: Mix.env() == :test` in the Repo. A raw read of a protected schema raises unless it says `trusted: true`. |
 | Send events? | `notify:` on the domain. Events go out after the outermost `Support.transact/1` commits and are dropped on rollback. It takes an `Ecto.Multi` too. |
-| Already using `Repo.transact`? | Add `use Roost.Transaction` to the Repo to deliver events and `Repo.after_commit/1` callbacks together, as in [Helpdesk](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/test/helpdesk/events_api_test.exs). |
+| Already using `Repo.transact`? | Add `use Roost.Transaction` to the Repo to deliver events and `Repo.after_commit/1` callbacks together, as in [Helpdesk](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/test/helpdesk/events_api_test.exs). |
 
 ## Limits
 

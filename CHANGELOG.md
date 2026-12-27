@@ -3,6 +3,12 @@
 Roost is pre-release: the API changes between versions without notice. Each entry sums up a release on
 Hex, and `docs/DECISIONS.md` has the reasons.
 
+## 0.4.1 - 2026-12-27
+
+Documentation only: the library is the same as 0.4.0. The source is now public at
+[vkryukov/roost](https://github.com/vkryukov/roost). The decisions and the open work are easier to read on
+their own, and this changelog covers 0.4.0.
+
 ## 0.4.0 - 2026-12-27
 
 The first release meant to be tried. The API has changed throughout since 0.1.0, so start from the README

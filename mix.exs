@@ -1,7 +1,7 @@
 defmodule Roost.MixProject do
   use Mix.Project
 
-  @version "0.4.0"
+  @version "0.4.1"
   @source_url "https://hex.pm/packages/roost/#{@version}/files"
   @docs_url "https://hexdocs.pm/roost/#{@version}"
 
@@ -44,6 +44,7 @@ defmodule Roost.MixProject do
       links: %{
         "Tutorial" => "#{@docs_url}/guides/tutorial.html",
         "Compare Ash and Ecto" => "#{@docs_url}/guides/comparison.html",
+        "GitHub" => "https://github.com/vkryukov/roost",
         "Source" => @source_url
       },
       files: ~w(

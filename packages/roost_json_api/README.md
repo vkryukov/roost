@@ -1,6 +1,6 @@
 # Roost JSON:API
 
-A [JSON:API](https://jsonapi.org) surface over a [Roost](https://hexdocs.pm/roost/0.4.0/) domain, as a Plug, with an
+A [JSON:API](https://jsonapi.org) surface over a [Roost](https://hexdocs.pm/roost/0.4.1/) domain, as a Plug, with an
 OpenAPI 3.1 document. It lives outside the domain: changing what an API serves does not touch a schema.
 
 ```elixir
@@ -28,7 +28,7 @@ may also come from a named path segment. A field filter and an argument need dis
 
 Outputs, filters and sorts are allowlists: nothing is served by default. The rules, the masks and the
 tenant are the domain's, applied to the scope that `scope:` builds from the conn. Routes and options are in
-the documentation of `Roost.JsonApi`; [the Helpdesk example](https://hex.pm/packages/roost/0.4.0/files/examples/helpdesk/lib/helpdesk_web/api.ex) defines and tests one.
+the documentation of `Roost.JsonApi`; [the Helpdesk example](https://hex.pm/packages/roost/0.4.1/files/examples/helpdesk/lib/helpdesk_web/api.ex) defines and tests one.
 
 `index`, `get`, `post`, `patch` and `delete` serve rows as JSON:API has them. `route` serves a custom
 operation with a declared JSON-compatible result. Return typed maps for a report like `team_report`.
@@ -61,7 +61,7 @@ and error texts from `Roost.Json`. Another surface can be built from the same th
 
 ## Installation
 
-Add these dependencies to `mix.exs` and run `mix deps.get`. The [Roost tutorial](https://hexdocs.pm/roost/0.4.0/guides/tutorial.html#surfaces) walks through the Helpdesk example.
+Add these dependencies to `mix.exs` and run `mix deps.get`. The [Roost tutorial](https://hexdocs.pm/roost/0.4.1/guides/tutorial.html#surfaces) walks through the Helpdesk example.
 
 ```elixir
 {:roost, "~> 0.4.0"},
